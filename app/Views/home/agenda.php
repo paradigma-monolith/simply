@@ -292,6 +292,50 @@ foreach ($myAgendaList as $agItem) {
       </div>
     </div>
 
+    <?php if (!empty($canExportAllAgenda)) : ?>
+      <!-- Panel Export Excel Semua Pegawai (Khusus Super Admin) -->
+      <div class="ag-card" style="border-color: rgba(13, 148, 136, 0.28);">
+        <div class="ag-card-body py-3 px-4">
+          <form id="formExportAgendaExcel" action="/home/agenda/export-excel" method="get" target="_blank">
+            <div class="d-flex flex-wrap align-items-end justify-content-between" style="gap: 12px;">
+              <div>
+                <div class="d-flex align-items-center flex-wrap mb-1" style="gap: 6px;">
+                  <span class="ag-card-icon" style="width: 28px; height: 28px; font-size: 0.8rem;">
+                    <i class="fas fa-file-excel"></i>
+                  </span>
+                  <strong style="font-size: 0.94rem; color: #0f172a;">Export Excel Agenda Semua Pegawai</strong>
+                  <span class="badge badge-danger" style="font-size: 0.68rem;">Super Admin</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.77rem;">
+                  Unduh rekap &amp; rincian jadwal agenda seluruh pegawai sesuai rentang tanggal pelaksanaan.
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-end" style="gap: 8px;">
+                <div>
+                  <label for="agExportStartDate" class="small font-weight-bold text-muted mb-1 d-block">Tanggal Awal</label>
+                  <input type="date" name="start_date" id="agExportStartDate" class="form-control form-control-sm" value="<?= date('Y-m-01'); ?>" style="border-radius: 8px;">
+                </div>
+                <div>
+                  <label for="agExportEndDate" class="small font-weight-bold text-muted mb-1 d-block">Tanggal Akhir</label>
+                  <input type="date" name="end_date" id="agExportEndDate" class="form-control form-control-sm" value="<?= date('Y-m-t'); ?>" style="border-radius: 8px;">
+                </div>
+                <div class="d-flex flex-wrap align-items-center pb-1" style="gap: 4px;">
+                  <button type="button" class="ag-mini-btn ag-export-preset" data-preset="this_month">Bulan Ini</button>
+                  <button type="button" class="ag-mini-btn ag-export-preset" data-preset="last_month">Bulan Lalu</button>
+                  <button type="button" class="ag-mini-btn ag-export-preset" data-preset="this_year">Tahun Ini</button>
+                  <button type="button" class="ag-mini-btn ag-export-preset" data-preset="all">Semua Tanggal</button>
+                </div>
+                <button type="submit" id="btnExportAgendaExcel" class="btn btn-success btn-sm font-weight-bold px-3" style="border-radius: 8px; height: 31px;">
+                  <i class="fas fa-file-excel mr-1"></i> Export Excel
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    <?php endif; ?>
+
     <div class="row">
       <!-- Kolom Kiri: Form Buat Agenda Baru -->
       <div class="col-lg-7">
@@ -639,6 +683,52 @@ foreach ($myAgendaList as $agItem) {
         }
       });
     });
+
+    // Handler filter preset & validasi tanggal export Excel Super Admin
+    if ($('#formExportAgendaExcel').length) {
+      function formatLocalYmd(dt) {
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, '0');
+        var d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      $('.ag-export-preset').on('click', function() {
+        var preset = $(this).data('preset');
+        var now = new Date();
+        var startVal = '';
+        var endVal = '';
+
+        if (preset === 'this_month') {
+          startVal = formatLocalYmd(new Date(now.getFullYear(), now.getMonth(), 1));
+          endVal = formatLocalYmd(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+        } else if (preset === 'last_month') {
+          startVal = formatLocalYmd(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+          endVal = formatLocalYmd(new Date(now.getFullYear(), now.getMonth(), 0));
+        } else if (preset === 'this_year') {
+          startVal = formatLocalYmd(new Date(now.getFullYear(), 0, 1));
+          endVal = formatLocalYmd(new Date(now.getFullYear(), 11, 31));
+        } else if (preset === 'all') {
+          startVal = '';
+          endVal = '';
+        }
+
+        $('#agExportStartDate').val(startVal);
+        $('#agExportEndDate').val(endVal);
+      });
+
+      $('#formExportAgendaExcel').on('submit', function(e) {
+        var startVal = String($('#agExportStartDate').val() || '').trim();
+        var endVal = String($('#agExportEndDate').val() || '').trim();
+        if (startVal !== '' && endVal !== '' && startVal > endVal) {
+          e.preventDefault();
+          Toast.fire({
+            icon: 'warning',
+            title: 'Tanggal awal tidak boleh melebihi tanggal akhir.'
+          });
+        }
+      });
+    }
 
     // Muat kalender agenda (Daftar Agenda Saya sudah di-prerender dari server)
     getCallendarAgenda();

@@ -153,6 +153,7 @@ $routes->post('/home/ajax/removeFile', 'Ajax::autoRemoveFile');
 $routes->post('/home/ajax/sendMessagesToEmail', 'Ajax::sendMessagesToEmail');
 
 $routes->get('/home/agenda', 'Home::agenda');
+$routes->get('/home/agenda/export-excel', 'Home::exportAgendaExcel');
 $routes->get('/home/getCallendarAgenda', 'Ajax::getCallendarAgenda');
 $routes->post('/home/ajax/agenda', 'Ajax::agenda');
 $routes->get('/home/agenda/ajax/agenda_saya', 'Ajax::agenda_saya');

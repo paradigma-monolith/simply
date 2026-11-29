@@ -1375,6 +1375,7 @@ class Home extends BaseController
 
         $idUser = (int) session()->get('id_user');
         $username = (string) session()->get('username');
+        $role = (string) session()->get('role');
         $this->releaseSessionLock();
         if ($idUser <= 0 && $username !== '') {
             $by = $this->userModel->select('id_user')->where('username', $username)->first();
@@ -1382,6 +1383,7 @@ class Home extends BaseController
         }
 
         $data['currentUserId'] = $idUser;
+        $data['canExportAllAgenda'] = \App\Libraries\AgendaExportHelper::canExportAllAgenda($username, $role);
         $data['user'] = $this->userModel
             ->select('id_user, nama, username')
             ->orderBy('nama', 'ASC')
@@ -1396,6 +1398,94 @@ class Home extends BaseController
             : [];
 
         return view('home/agenda', $data);
+    }
+
+    public function exportAgendaExcel()
+    {
+        $username = (string) session()->get('username');
+        $role = (string) session()->get('role');
+        $exporterName = trim((string) (session()->get('nama') ?: $username));
+        $this->releaseSessionLock();
+
+        if (!\App\Libraries\AgendaExportHelper::canExportAllAgenda($username, $role)) {
+            return $this->response
+                ->setStatusCode(403)
+                ->setBody('Akses ditolak. Fitur Export Excel Agenda Semua Pegawai hanya tersedia untuk Super Admin.');
+        }
+
+        $this->agendaUserModel->ensureMonthlySchema();
+
+        $range = \App\Libraries\AgendaExportHelper::resolveDateFilter(
+            (string) $this->request->getGet('start_date'),
+            (string) $this->request->getGet('end_date')
+        );
+        $filterStart = $range['start'];
+        $filterEnd = $range['end'];
+
+        $users = $this->userModel->select('id_user, nama, username')->findAll();
+        $userMap = [];
+        foreach ($users as $u) {
+            $uid = (int) ($u['id_user'] ?? 0);
+            if ($uid > 0) {
+                $userMap[$uid] = [
+                    'nama'     => (string) ($u['nama'] ?? ''),
+                    'username' => (string) ($u['username'] ?? ''),
+                ];
+            }
+        }
+
+        $agendaQuery = $this->agendaUserModel
+            ->select('id_agenda_user, topik, deskripsi, peruntukan, waktu_pelaksana_awal, waktu_pelaksana_akhir, warna_agenda, ulangi_bulanan, batas_ulangi_bulanan, created_by');
+
+        if ($filterStart !== '' && $filterEnd !== '') {
+            $agendaQuery->groupStart()
+                ->groupStart()
+                    ->where('waktu_pelaksana_awal <=', $filterEnd . ' 23:59:59')
+                    ->where('waktu_pelaksana_akhir >=', $filterStart . ' 00:00:00')
+                ->groupEnd()
+                ->orWhere('ulangi_bulanan', 1)
+            ->groupEnd();
+        } elseif ($filterStart !== '') {
+            $agendaQuery->groupStart()
+                ->where('waktu_pelaksana_akhir >=', $filterStart . ' 00:00:00')
+                ->orWhere('ulangi_bulanan', 1)
+            ->groupEnd();
+        } elseif ($filterEnd !== '') {
+            $agendaQuery->groupStart()
+                ->where('waktu_pelaksana_awal <=', $filterEnd . ' 23:59:59')
+                ->orWhere('ulangi_bulanan', 1)
+            ->groupEnd();
+        }
+
+        $agendas = $agendaQuery->orderBy('waktu_pelaksana_awal', 'ASC')->findAll();
+        $rows = \App\Libraries\AgendaExportHelper::buildExportRows($agendas, $userMap, $filterStart, $filterEnd);
+
+        $binary = \App\Libraries\AgendaExportHelper::buildSpreadsheetBinary(
+            $rows['rekap'],
+            $rows['detail'],
+            [
+                'start'      => $filterStart,
+                'end'        => $filterEnd,
+                'exporter'   => $exporterName !== '' ? $exporterName : \App\Libraries\AgendaExportHelper::SUPER_ADMIN_NAME,
+                'printed_at' => date('Y-m-d H:i:s'),
+            ]
+        );
+
+        if ($filterStart !== '' && $filterEnd !== '') {
+            $filename = 'Agenda_Semua_Pegawai_' . $filterStart . '_sd_' . $filterEnd . '.xlsx';
+        } elseif ($filterStart !== '') {
+            $filename = 'Agenda_Semua_Pegawai_mulai_' . $filterStart . '.xlsx';
+        } elseif ($filterEnd !== '') {
+            $filename = 'Agenda_Semua_Pegawai_sd_' . $filterEnd . '.xlsx';
+        } else {
+            $filename = 'Agenda_Semua_Pegawai_Semua_Tanggal_' . date('Ymd_His') . '.xlsx';
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('Cache-Control', 'max-age=0')
+            ->setBody($binary);
     }
     public function manualBooks()
     {
