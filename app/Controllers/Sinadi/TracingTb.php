@@ -664,7 +664,7 @@ class TracingTb extends BaseController
             'status'      => 'success',
             'message'     => 'Dokumen berhasil diunggah.',
             'dokumen'     => $stored['dokumen'],
-            'preview_url' => base_url('sinadi/tracing-tb/preview-dokumen/' . $stored['dokumen']['id_dokumen']),
+            'preview_url' => base_url('sinadi/tracing-tb/preview-dokumen/' . $stored['dokumen']['id_dokumen']) . '?v=' . rawurlencode((string) $stored['dokumen']['nama_file']),
         ]);
     }
 
@@ -712,18 +712,26 @@ class TracingTb extends BaseController
             ->first();
 
         if ($existingDoc) {
-            if (!empty($existingDoc['nama_file'])) {
-                $oldPath = $storageDir . basename((string) $existingDoc['nama_file']);
-                if (is_file($oldPath)) {
-                    @unlink($oldPath);
-                }
-            }
-            $this->dokumenModel->update((int) $existingDoc['id_dokumen'], [
+            $oldFileName = !empty($existingDoc['nama_file']) ? basename((string) $existingDoc['nama_file']) : '';
+            $updated = $this->dokumenModel->update((int) $existingDoc['id_dokumen'], [
                 'nama_file'      => $newName,
                 'nama_file_asli' => $origName,
                 'ukuran_file'    => $fileSize,
                 'mime_type'      => $mimeType,
             ]);
+            if (!$updated) {
+                $newPath = $storageDir . $newName;
+                if (is_file($newPath)) {
+                    @unlink($newPath);
+                }
+                return ['ok' => false, 'message' => 'Gagal memperbarui metadata dokumen di database.'];
+            }
+            if ($oldFileName !== '' && $oldFileName !== $newName) {
+                $oldPath = $storageDir . $oldFileName;
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
             $docId = (int) $existingDoc['id_dokumen'];
         } else {
             $docId = (int) $this->dokumenModel->insert([
@@ -830,7 +838,7 @@ class TracingTb extends BaseController
 
         header_remove('Pragma');
         header_remove('Expires');
-        header('Cache-Control: private, max-age=3600, must-revalidate', true);
+        header('Cache-Control: private, no-cache, must-revalidate', true);
         header('ETag: ' . $etag, true);
         header('Last-Modified: ' . $lastModifiedHttp, true);
         header('Accept-Ranges: bytes', true);

@@ -245,16 +245,19 @@ foreach ($dokumenMap as $dmRow) {
                     <td class="align-middle"><span class="badge <?= $katBadge; ?>"><?= esc($kat); ?></span></td>
                     <td class="align-middle"><?= esc($doc['nama']); ?></td>
                     <td class="text-center align-middle">
-                      <?php if ($hasFile) : ?>
+                      <?php if ($hasFile) :
+                        $previewHref = base_url('sinadi/tracing-tb/preview-dokumen/' . (int) $saved['id_dokumen']) . '?v=' . rawurlencode((string) $saved['nama_file']);
+                      ?>
                         <div class="btn-group btn-group-xs">
                           <button type="button"
                             class="btn btn-info btn-xs btn-preview-doc"
-                            data-url="<?= esc(base_url('sinadi/tracing-tb/preview-dokumen/' . (int) $saved['id_dokumen'])); ?>"
+                            data-url="<?= esc($previewHref); ?>"
                             data-name="<?= esc($saved['nama_file_asli']); ?>"
-                            data-mime="<?= esc($saved['mime_type'] ?? ''); ?>">
+                            data-mime="<?= esc($saved['mime_type'] ?? ''); ?>"
+                            title="Pratinjau: <?= esc($saved['nama_file_asli'], 'attr'); ?>">
                             <i class="fas fa-eye"></i> Lihat
                           </button>
-                          <a href="<?= esc(base_url('sinadi/tracing-tb/preview-dokumen/' . (int) $saved['id_dokumen'] . '?download=1')); ?>" class="btn btn-outline-secondary btn-xs" title="Download">
+                          <a href="<?= esc($previewHref . '&download=1'); ?>" class="btn btn-outline-secondary btn-xs" title="Download: <?= esc($saved['nama_file_asli'], 'attr'); ?>">
                             <i class="fas fa-download"></i>
                           </a>
                         </div>
@@ -461,9 +464,10 @@ foreach ($dokumenMap as $dmRow) {
       var isImg = mime.indexOf('image/') === 0 || /\.(jpg|jpeg|png|webp|gif)$/.test(lowerName);
       var isPdf = mime === 'application/pdf' || /\.pdf$/.test(lowerName);
 
+      var downloadUrl = url + (String(url).indexOf('?') === -1 ? '?download=1' : '&download=1');
       var html = '<div class="d-flex justify-content-between align-items-center mb-2">' +
         '<strong>' + escHtml(name) + '</strong>' +
-        '<a href="' + escHtml(url + '?download=1') + '" class="btn btn-sm btn-primary"><i class="fas fa-download mr-1"></i> Download</a>' +
+        '<a href="' + escHtml(downloadUrl) + '" class="btn btn-sm btn-primary"><i class="fas fa-download mr-1"></i> Download</a>' +
         '</div>';
 
       if (isImg) {

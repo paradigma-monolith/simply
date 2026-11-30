@@ -512,7 +512,7 @@ $tabShortNames = [
                               <div class="btn-group btn-group-xs">
                                 <button type="button"
                                   class="btn btn-info btn-xs btn-preview-doc"
-                                  data-url="<?= esc(base_url('sinadi/tracing-tb/preview-dokumen/' . (int) $savedDoc['id_dokumen'])); ?>"
+                                  data-url="<?= esc(base_url('sinadi/tracing-tb/preview-dokumen/' . (int) $savedDoc['id_dokumen']) . '?v=' . rawurlencode((string) $savedDoc['nama_file'])); ?>"
                                   data-name="<?= esc($savedDoc['nama_file_asli']); ?>"
                                   data-mime="<?= esc($savedDoc['mime_type'] ?? ''); ?>"
                                   title="Pratinjau">
@@ -808,6 +808,8 @@ $tabShortNames = [
       updateUploadedCounters();
     }
 
+    var inFlightUploads = {};
+
     function uploadSingleFile(idTracingTb, kode, fileObj) {
       var fd = new FormData();
       fd.append('id_tracing_tb', idTracingTb);
@@ -824,6 +826,17 @@ $tabShortNames = [
       });
     }
 
+    function waitForInFlightUploads() {
+      var keys = Object.keys(inFlightUploads);
+      if (!keys.length) {
+        return Promise.resolve();
+      }
+      var list = keys.map(function(k) {
+        return Promise.resolve(inFlightUploads[k]).catch(function() { return null; });
+      });
+      return Promise.all(list);
+    }
+
     $(document).on('change', '.tracing-doc-input', function() {
       var input = this;
       var kode = $(this).data('kode');
@@ -831,6 +844,7 @@ $tabShortNames = [
       var file = input.files && input.files[0] ? input.files[0] : null;
       var $fname = $('#fname_' + kode);
       var $cell = $('#status_' + kode);
+      var $label = $('label[for="file_' + kode + '"]');
 
       if (!file) {
         return;
@@ -849,29 +863,52 @@ $tabShortNames = [
         return;
       }
 
-      $fname.text(file.name).attr('title', file.name).addClass('has-file');
+      var prevFnameText = $fname.text();
+      var prevFnameTitle = $fname.attr('title') || '';
+      var prevHasFile = $fname.hasClass('has-file');
+      var prevCellHtml = $cell.html();
+      var prevLabelHtml = $label.html();
 
       var currentId = parseInt($('#id_tracing_tb').val(), 10) || 0;
       if (currentId > 0) {
+        $fname.text('Mengunggah: ' + file.name).attr('title', file.name).addClass('has-file');
         $cell.html('<span class="text-primary small"><i class="fas fa-spinner fa-spin"></i></span>');
-        uploadSingleFile(currentId, kode, file)
-          .done(function(res) {
+
+        var runImmediateUpload = function() {
+          var req = uploadSingleFile(currentId, kode, file);
+          var tracked = Promise.resolve(req).then(function(res) {
             if (res && res.status === 'success') {
               renderDocUploadedCell($cell, kode, akun, res.dokumen, res.preview_url);
               input.value = '';
             } else {
-              $cell.html('<span class="badge badge-danger">Gagal</span>');
+              $fname.text(prevFnameText).attr('title', prevFnameTitle).toggleClass('has-file', prevHasFile);
+              $label.html(prevLabelHtml);
+              $cell.html(prevCellHtml);
               Swal.fire('Gagal', (res && res.message) || 'Gagal mengunggah file.', 'error');
             }
-          })
-          .fail(function(xhr) {
-            var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Gagal mengunggah file.';
-            $cell.html('<span class="badge badge-danger">Gagal</span>');
+          }).catch(function(xhr) {
+            var msg = (xhr && xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Gagal mengunggah file.';
+            $fname.text(prevFnameText).attr('title', prevFnameTitle).toggleClass('has-file', prevHasFile);
+            $label.html(prevLabelHtml);
+            $cell.html(prevCellHtml);
             Swal.fire('Gagal', msg, 'error');
+          }).finally(function() {
+            if (inFlightUploads[kode] === tracked) {
+              delete inFlightUploads[kode];
+            }
           });
+          inFlightUploads[kode] = tracked;
+        };
+
+        if (inFlightUploads[kode]) {
+          Promise.resolve(inFlightUploads[kode]).catch(function() { return null; }).then(runImmediateUpload);
+        } else {
+          runImmediateUpload();
+        }
       } else {
+        $fname.text(file.name).attr('title', file.name).addClass('has-file');
         $cell.html('<span class="badge badge-warning badge-doc-ready"><i class="fas fa-check mr-1"></i>Siap</span>');
-        $('label[for="file_' + kode + '"]').html('<i class="fas fa-upload mr-1"></i>Ganti');
+        $label.html('<i class="fas fa-upload mr-1"></i>Ganti');
         updateUploadedCounters();
       }
     });
@@ -915,9 +952,10 @@ $tabShortNames = [
       var isImg = mime.indexOf('image/') === 0 || /\.(jpg|jpeg|png|webp|gif)$/.test(lowerName);
       var isPdf = mime === 'application/pdf' || /\.pdf$/.test(lowerName);
 
+      var downloadUrl = url + (String(url).indexOf('?') === -1 ? '?download=1' : '&download=1');
       var bodyHtml = '<div class="d-flex justify-content-between align-items-center mb-2">' +
         '<strong>' + escHtml(name) + '</strong>' +
-        '<a href="' + escHtml(url + '?download=1') + '" class="btn btn-sm btn-primary"><i class="fas fa-download mr-1"></i> Download</a>' +
+        '<a href="' + escHtml(downloadUrl) + '" class="btn btn-sm btn-primary"><i class="fas fa-download mr-1"></i> Download</a>' +
         '</div>';
 
       if (isImg) {
@@ -938,7 +976,7 @@ $tabShortNames = [
       }
     });
 
-    $('.btn-submit-tracing').on('click', function() {
+    $('.btn-submit-tracing').on('click', async function() {
       var actionType = $(this).data('action');
       $('#submit_action').val(actionType);
 
@@ -991,11 +1029,20 @@ $tabShortNames = [
         return;
       }
 
+      $('#tracingUploadTitle').text('Menyimpan Data Tracing TB...');
+      $('#tracingUploadStatus').text('Menyelesaikan unggahan dokumen & menyimpan data...');
+      $('#tracingUploadBar').css('width', '15%');
+      $('#tracingUploadOverlay').addClass('show');
+
+      await waitForInFlightUploads();
+
       var pendingFiles = [];
       $('.tracing-doc-input').each(function() {
         if (this.files && this.files.length > 0) {
           pendingFiles.push({
+            input: this,
             kode: $(this).data('kode'),
+            akun: $(this).data('akun'),
             file: this.files[0]
           });
         }
@@ -1006,10 +1053,8 @@ $tabShortNames = [
         metaFormData.append(pair.name, pair.value);
       });
 
-      $('#tracingUploadTitle').text('Menyimpan Data Tracing TB...');
       $('#tracingUploadStatus').text('Menyimpan identitas kegiatan & rincian anggaran...');
       $('#tracingUploadBar').css('width', '20%');
-      $('#tracingUploadOverlay').addClass('show');
 
       $.ajax({
         url: '/sinadi/tracing-tb/save',
@@ -1038,7 +1083,10 @@ $tabShortNames = [
             $('#tracingUploadBar').css('width', pct + '%');
             try {
               var upRes = await uploadSingleFile(savedId, item.kode, item.file);
-              if (!upRes || upRes.status !== 'success') {
+              if (upRes && upRes.status === 'success') {
+                renderDocUploadedCell($('#status_' + item.kode), item.kode, item.akun, upRes.dokumen, upRes.preview_url);
+                item.input.value = '';
+              } else {
                 uploadErrors.push(item.file.name + ': ' + ((upRes && upRes.message) || 'Gagal'));
               }
             } catch (err) {
