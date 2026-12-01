@@ -50,4 +50,62 @@ final class AbsBmnBastHelperTest extends TestCase
         $this->assertSame('Desember', $narasi['bulan']);
         $this->assertSame('2026', $narasi['tahun']);
     }
+
+    public function testExtractTahunPerolehanSupportsAllBmnDateFormats(): void
+    {
+        $this->assertSame('2017', AbsBmnBastHelper::extractTahunPerolehan(['tanggal perolehan' => '7/3/2017']));
+        $this->assertSame('2006', AbsBmnBastHelper::extractTahunPerolehan(['tgl perolehan' => '27/12/2006']));
+        $this->assertSame('2021', AbsBmnBastHelper::extractTahunPerolehan(['tahun perolehan' => '2021']));
+        $this->assertSame('2024', AbsBmnBastHelper::extractTahunPerolehan(['tgl_perolehan' => '2024-05-10']));
+        $this->assertSame('2017', AbsBmnBastHelper::extractTahunPerolehan(['tanggal perolehan' => '42919']));
+        $this->assertSame('', AbsBmnBastHelper::extractTahunPerolehan(['tanggal perolehan' => '-']));
+        $this->assertSame('', AbsBmnBastHelper::extractTahunPerolehan([]));
+
+        $parsed = AbsBmnBastHelper::parseDataBarang(serialize([
+            'Nama Barang'   => 'Mesin Blow',
+            'Tgl Perolehan' => '27/12/2006',
+        ]));
+        $this->assertSame('27/12/2006', $parsed['tgl_perolehan']);
+        $this->assertSame('2006', $parsed['tahun_perolehan']);
+    }
+
+    public function testStikerQrViewRendersTahunPerolehan(): void
+    {
+        if (!function_exists('base_url')) {
+            eval('function base_url(string $uri = ""): string { return "https://example.test" . ($uri ? "/" . ltrim($uri, "/") : ""); }');
+        }
+
+        $img = generate_base64(FCPATH . 'dist/img/logo-kesehatan.png');
+        $kertas = 'A4';
+        $perBaris = 3;
+        $getBarang = [
+            [
+                'kode_qr_code_pusat'    => '024050200415712000KD*3030212025*1',
+                'kode_qr_code_internal' => 'INT-001',
+                'data_barang'           => serialize([
+                    'Nama Barang'       => 'Mesin Pompa air PMK',
+                    'Merk'              => 'Hygiena',
+                    'Tanggal Perolehan' => '7/3/2017',
+                ]),
+            ],
+            [
+                'kode_qr_code_pusat'    => '024050200415712000KD*3030212025*2',
+                'kode_qr_code_internal' => 'INT-002',
+                'data_barang'           => serialize([
+                    'Nama Barang' => 'Printer Dot Matrix',
+                    'Merek'       => 'Olyvetti',
+                ]),
+            ],
+        ];
+
+        ob_start();
+        include APPPATH . 'Views' . DIRECTORY_SEPARATOR . 'abs' . DIRECTORY_SEPARATOR . 'pdf' . DIRECTORY_SEPARATOR . 'stiker-qr.php';
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('Mesin Pompa air PMK', $html);
+        $this->assertStringContainsString('Merek : Hygiena', $html);
+        $this->assertStringContainsString('Tahun Perolehan : 2017', $html);
+        $this->assertStringContainsString('Tahun Perolehan : -', $html);
+        $this->assertStringContainsString('Balai Kekarantinaan Kesehatan Kelas I Bandung', $html);
+    }
 }

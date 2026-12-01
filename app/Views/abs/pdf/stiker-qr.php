@@ -143,6 +143,8 @@ set_time_limit(300);
         }
     }
     $merek = 'Merek : ' . ($merekVal !== '' ? $merekVal : '-');
+    $tahunPerolehanVal = \App\Libraries\AbsBmnBastHelper::extractTahunPerolehan($normalized);
+    $tahunPerolehan = 'Tahun Perolehan : ' . ($tahunPerolehanVal !== '' ? $tahunPerolehanVal : '-');
     ?>
 
       <div class="container">
@@ -157,7 +159,8 @@ set_time_limit(300);
           <img src="<?= generate_qr($value['kode_qr_code_pusat'], 'QR Code SIMAN'); ?>" class="qrcode">
           <div class="label">
             <span> <?= htmlspecialchars($nama_barang !== '' ? $nama_barang : '-', ENT_QUOTES, 'UTF-8'); ?> </span> <br />
-            <span> <?= htmlspecialchars($merek, ENT_QUOTES, 'UTF-8'); ?> </span> <br /> <br />
+            <span> <?= htmlspecialchars($merek, ENT_QUOTES, 'UTF-8'); ?> </span> <br />
+            <span> <?= htmlspecialchars($tahunPerolehan, ENT_QUOTES, 'UTF-8'); ?> </span> <br />
             <span> Balai Kekarantinaan Kesehatan Kelas I Bandung </span> <br />
           </div>
         </div>

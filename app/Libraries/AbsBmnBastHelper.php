@@ -71,8 +71,17 @@ class AbsBmnBastHelper
         $noRegister = $getFirst($arr, ['Kode Register', 'No Register', 'No. Register', 'Nomor Register', 'Register']);
         $jenisBmn = $getFirst($arr, ['Jenis BMN', 'jenis_bmn']);
         $kondisi = $getFirst($arr, ['Kondisi', 'kondisi']);
-        $tglPerolehan = $getFirst($arr, ['Tanggal Perolehan', 'tgl_perolehan']);
+        $tglPerolehan = $getFirst($arr, ['Tanggal Perolehan', 'Tgl Perolehan', 'tgl_perolehan', 'tanggal_perolehan', 'Tahun Perolehan', 'tahun_perolehan']);
         $nilaiPerolehan = $getFirst($arr, ['Nilai Perolehan', 'nilai_perolehan']);
+
+        $normalized = [];
+        foreach ($arr as $k => $v) {
+            $nk = strtolower(trim((string) $k));
+            if ($nk !== '' && !array_key_exists($nk, $normalized)) {
+                $normalized[$nk] = trim((string) $v);
+            }
+        }
+        $tahunPerolehan = self::extractTahunPerolehan($normalized);
 
         return [
             'kode_barang'     => $kodeBarang,
@@ -85,8 +94,50 @@ class AbsBmnBastHelper
             'jenis_bmn'       => $jenisBmn,
             'kondisi'         => $kondisi,
             'tgl_perolehan'   => $tglPerolehan,
+            'tahun_perolehan' => $tahunPerolehan,
             'nilai_perolehan' => $nilaiPerolehan,
         ];
+    }
+
+    /**
+     * Ekstrak 4-digit tahun perolehan dari array data_barang dengan kunci huruf kecil ternormalisasi.
+     */
+    public static function extractTahunPerolehan(array $normalized): string
+    {
+        $candidateKeys = [
+            'tahun perolehan',
+            'tahun_perolehan',
+            'thn perolehan',
+            'thn_perolehan',
+            'tanggal perolehan',
+            'tgl perolehan',
+            'tgl_perolehan',
+            'tanggal_perolehan',
+        ];
+
+        foreach ($candidateKeys as $key) {
+            if (!isset($normalized[$key])) {
+                continue;
+            }
+            $val = trim((string) $normalized[$key]);
+            if ($val === '' || $val === '-') {
+                continue;
+            }
+            if (preg_match('/\b((?:19|20)\d{2})\b/', $val, $m) === 1) {
+                return $m[1];
+            }
+            if (is_numeric($val)) {
+                $num = (float) $val;
+                if ($num >= 20000 && $num <= 80000) {
+                    $year = gmdate('Y', (int) round(($num - 25569) * 86400));
+                    if ((int) $year >= 1900 && (int) $year <= 2099) {
+                        return $year;
+                    }
+                }
+            }
+        }
+
+        return '';
     }
 
     /**
