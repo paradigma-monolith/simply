@@ -12,6 +12,10 @@ $bulanSelesai = $filters['bulan_selesai'] ?? '';
 $akunFilter = $filters['akun'] ?? '';
 $picFilter = $filters['pic'] ?? '';
 $allMonths = ($filters['all_months'] ?? '0') === '1';
+$viewMode = (($viewMode ?? 'dashboard') === 'rincian') ? 'rincian' : 'dashboard';
+$isRincianView = ($viewMode === 'rincian');
+$basePageUrl = $isRincianView ? '/relaxtime/monitoring-anggaran/rincian' : '/relaxtime/monitoring-anggaran';
+$switchSubUrlBase = $isRincianView ? '/relaxtime/monitoring-anggaran' : '/relaxtime/monitoring-anggaran/rincian';
 
 $exportQuery = http_build_query([
     'bulan_mulai' => $bulanMulai,
@@ -302,13 +306,28 @@ $targetConfigVal = $targetConfig ?? \App\Libraries\RelaxtimeMonitoringAnggaranHe
     <div class="rma-hero d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px;">
       <div>
         <h1 class="rma-hero-title">
-          <i class="fas fa-chart-line mr-2"></i>Monitoring Anggaran
+          <?php if ($isRincianView): ?>
+            <i class="fas fa-table mr-2"></i>Rincian Kegiatan Anggaran
+          <?php else: ?>
+            <i class="fas fa-chart-line mr-2"></i>Monitoring Anggaran
+          <?php endif; ?>
         </h1>
         <p class="rma-hero-sub">
-          Pantau Rencana Pencairan &amp; Realisasi Anggaran — fokus kolom <strong>A (RO)</strong>, <strong>B (Akun)</strong>, <strong>C (Kegiatan)</strong>, <strong>D (Rencana)</strong>, <strong>PIC</strong>, dan <strong>K (Realisasi)</strong>.
+          <?php if ($isRincianView): ?>
+            Sub menu Monitoring Anggaran — kelola detail kegiatan, deviasi Hal. III DIPA, tindak lanjut revisi &amp; pengalihan anggaran.
+          <?php else: ?>
+            Pantau Rencana Pencairan &amp; Realisasi Anggaran — fokus kolom <strong>A (RO)</strong>, <strong>B (Akun)</strong>, <strong>C (Kegiatan)</strong>, <strong>D (Rencana)</strong>, <strong>PIC</strong>, dan <strong>K (Realisasi)</strong>.
+          <?php endif; ?>
         </p>
       </div>
       <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+        <a href="<?= $switchSubUrlBase . ($exportQuery !== '' ? '?' . $exportQuery : '') ?>" class="btn btn-hero-outline btn-sm px-3 py-2" id="btnSwitchSubPage" data-base-url="<?= $switchSubUrlBase ?>">
+          <?php if ($isRincianView): ?>
+            <i class="fas fa-chart-line mr-1"></i> Dashboard Monitoring
+          <?php else: ?>
+            <i class="fas fa-table mr-1"></i> Rincian Kegiatan
+          <?php endif; ?>
+        </a>
         <button type="button" class="btn btn-hero-light btn-sm px-3 py-2" id="btnInputManual">
           <i class="fas fa-plus mr-1"></i> Input Manual
         </button>
@@ -323,7 +342,7 @@ $targetConfigVal = $targetConfig ?? \App\Libraries\RelaxtimeMonitoringAnggaranHe
 
     <!-- Filter Bar -->
     <div class="rma-card p-3">
-      <form id="filterForm" method="GET" action="/relaxtime/monitoring-anggaran" class="row align-items-end">
+      <form id="filterForm" method="GET" action="<?= $basePageUrl ?>" class="row align-items-end">
         <div class="col-6 col-md-2 mb-2 mb-md-0">
           <label for="filterBulanMulai" class="rma-filter-label">Bulan Mulai</label>
           <input type="month" class="form-control form-control-sm rma-month-input" id="filterBulanMulai" name="bulan_mulai" value="<?= esc($bulanMulai) ?>">
@@ -363,6 +382,7 @@ $targetConfigVal = $targetConfig ?? \App\Libraries\RelaxtimeMonitoringAnggaranHe
       </form>
     </div>
 
+    <?php if (!$isRincianView): ?>
     <!-- KPI Cards -->
     <div class="row mb-3">
       <div class="col-12 col-sm-6 col-xl mb-2 mb-xl-0">
@@ -647,6 +667,7 @@ $targetConfigVal = $targetConfig ?? \App\Libraries\RelaxtimeMonitoringAnggaranHe
         </div>
       </div>
     </div>
+    <?php else: ?>
 
     <!-- Tabel Detail Kegiatan -->
     <div class="rma-card">
@@ -713,6 +734,7 @@ $targetConfigVal = $targetConfig ?? \App\Libraries\RelaxtimeMonitoringAnggaranHe
         </div>
       </div>
     </div>
+    <?php endif; ?>
   </div>
 </section>
 
@@ -1135,6 +1157,8 @@ $targetConfigVal = $targetConfig ?? \App\Libraries\RelaxtimeMonitoringAnggaranHe
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  const BASE_PAGE_URL = <?= json_encode($basePageUrl, JSON_UNESCAPED_UNICODE) ?>;
+  const IS_RINCIAN_VIEW = <?= $isRincianView ? 'true' : 'false' ?>;
   const ALL_ROWS_INITIAL = <?= json_encode($allRowsJson, JSON_UNESCAPED_UNICODE) ?>;
   let ALL_ROWS = ALL_ROWS_INITIAL;
   const TARGET_YEAR = <?= (int) $targetYearVal ?>;
@@ -1393,12 +1417,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function renderCharts(stats) {
     if (typeof Chart === 'undefined') return;
+    const monthlyEl = document.getElementById('chartMonthly');
+    const picEl = document.getElementById('chartPic');
+    if (!monthlyEl || !picEl) return;
 
     const mLabels = stats.byMonth.map(m => m.label);
     const mRencana = stats.byMonth.map(m => m.rencana);
     const mRealisasi = stats.byMonth.map(m => m.realisasi);
 
-    const ctxMonthly = document.getElementById('chartMonthly').getContext('2d');
+    const ctxMonthly = monthlyEl.getContext('2d');
     if (monthlyChartInstance) monthlyChartInstance.destroy();
     monthlyChartInstance = new Chart(ctxMonthly, {
       type: 'bar',
@@ -1450,7 +1477,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const pRencana = stats.byPic.map(p => p.rencana);
     const pRealisasi = stats.byPic.map(p => p.realisasi);
 
-    const ctxPic = document.getElementById('chartPic').getContext('2d');
+    const ctxPic = picEl.getContext('2d');
     if (picChartInstance) picChartInstance.destroy();
     picChartInstance = new Chart(ctxPic, {
       type: 'horizontalBar',
@@ -1569,87 +1596,91 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const stats = computeStats(filtered);
 
-    // KPI Cards
-    document.getElementById('kpiTotalRencana').textContent = formatRupiah(stats.totalRencana);
-    document.getElementById('kpiTotalKegiatan').textContent = stats.totalKegiatan + ' item kegiatan';
-    document.getElementById('kpiTotalRealisasi').textContent = formatRupiah(stats.totalRealisasi);
-    document.getElementById('kpiTerealisasiCount').textContent = stats.terealisasi + ' kegiatan sudah terealisasi';
+    if (!IS_RINCIAN_VIEW && document.getElementById('kpiTotalRencana')) {
+      // KPI Cards
+      document.getElementById('kpiTotalRencana').textContent = formatRupiah(stats.totalRencana);
+      document.getElementById('kpiTotalKegiatan').textContent = stats.totalKegiatan + ' item kegiatan';
+      document.getElementById('kpiTotalRealisasi').textContent = formatRupiah(stats.totalRealisasi);
+      document.getElementById('kpiTerealisasiCount').textContent = stats.terealisasi + ' kegiatan sudah terealisasi';
 
-    const sisaEl = document.getElementById('kpiTotalSisa');
-    sisaEl.textContent = formatRupiah(stats.totalSisa);
-    sisaEl.classList.toggle('text-danger', stats.totalSisa < 0);
-    document.getElementById('kpiOverBudgetCount').textContent = stats.overBudget + ' kegiatan melebihi rencana';
+      const sisaEl = document.getElementById('kpiTotalSisa');
+      sisaEl.textContent = formatRupiah(stats.totalSisa);
+      sisaEl.classList.toggle('text-danger', stats.totalSisa < 0);
+      document.getElementById('kpiOverBudgetCount').textContent = stats.overBudget + ' kegiatan melebihi rencana';
 
-    const devCard = document.getElementById('kpiDeviasiCard');
-    const devEl = document.getElementById('kpiTotalDeviasi');
-    const devPctEl = document.getElementById('kpiPersenDeviasi');
-    if (devCard && devEl && devPctEl) {
-      devCard.style.setProperty('--kpi-accent', dipaAccentColor(stats.deviasiDipaStatus));
-      devEl.textContent = stats.deviasiDipaTertimbang.toFixed(2).replace('.', ',') + '%';
-      devEl.classList.remove('text-danger', 'text-warning', 'text-success');
-      devEl.classList.add(dipaColorClass(stats.deviasiDipaStatus));
-      devPctEl.innerHTML = 'Nilai: <strong>' + stats.nilaiIkpaDeviasi.toFixed(2).replace('.', ',') + '</strong> &bull; ' + escapeHtml(stats.deviasiDipaLabel) + ' &bull; Selisih ' + formatSignedRupiah(stats.totalDeviasi);
-    }
-
-    document.getElementById('kpiPersenRealisasi').textContent = stats.persen.toFixed(2).replace('.', ',') + '%';
-    document.getElementById('kpiPersenBar').style.width = Math.min(100, stats.persen).toFixed(1) + '%';
-
-    // Akun Cards
-    ['51', '52', '53'].forEach(function (k) {
-      const a = stats.byAkun[k];
-      document.getElementById('akun' + k + 'Count').textContent = a.count + ' keg';
-      document.getElementById('akun' + k + 'Rencana').textContent = formatRupiah(a.rencana);
-      document.getElementById('akun' + k + 'Realisasi').textContent = formatRupiah(a.realisasi);
-      document.getElementById('akun' + k + 'Bar').style.width = Math.min(100, a.persen).toFixed(1) + '%';
-      document.getElementById('akun' + k + 'Sisa').textContent = 'Sisa: ' + formatRupiah(a.sisa);
-      document.getElementById('akun' + k + 'Persen').textContent = a.persen.toFixed(1).replace('.', ',') + '%';
-      const akunDevEl = document.getElementById('akun' + k + 'Deviasi');
-      if (akunDevEl) {
-        akunDevEl.innerHTML = a.deviasiDipaPersen.toFixed(1).replace('.', ',') + '% (Nilai ' + Math.round(a.nilaiDeviasiDipa) + ') &bull; ' + formatSignedRupiah(a.deviasi);
-        akunDevEl.classList.remove('text-danger', 'text-warning', 'text-success');
-        akunDevEl.classList.add(dipaColorClass(a.dipaStatus));
+      const devCard = document.getElementById('kpiDeviasiCard');
+      const devEl = document.getElementById('kpiTotalDeviasi');
+      const devPctEl = document.getElementById('kpiPersenDeviasi');
+      if (devCard && devEl && devPctEl) {
+        devCard.style.setProperty('--kpi-accent', dipaAccentColor(stats.deviasiDipaStatus));
+        devEl.textContent = stats.deviasiDipaTertimbang.toFixed(2).replace('.', ',') + '%';
+        devEl.classList.remove('text-danger', 'text-warning', 'text-success');
+        devEl.classList.add(dipaColorClass(stats.deviasiDipaStatus));
+        devPctEl.innerHTML = 'Nilai: <strong>' + stats.nilaiIkpaDeviasi.toFixed(2).replace('.', ',') + '</strong> &bull; ' + escapeHtml(stats.deviasiDipaLabel) + ' &bull; Selisih ' + formatSignedRupiah(stats.totalDeviasi);
       }
 
-      const cardEl = document.querySelector('[data-akun-card="' + k + '"]');
-      if (cardEl) cardEl.classList.toggle('is-selected', akunVal === k);
-    });
+      document.getElementById('kpiPersenRealisasi').textContent = stats.persen.toFixed(2).replace('.', ',') + '%';
+      document.getElementById('kpiPersenBar').style.width = Math.min(100, stats.persen).toFixed(1) + '%';
 
-    // PIC Summary Table
-    document.getElementById('badgePicCount').textContent = stats.byPic.length + ' PIC';
-    const picBody = document.getElementById('picSummaryBody');
-    if (stats.byPic.length === 0) {
-      picBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada data pada filter terpilih.</td></tr>';
-    } else {
-      picBody.innerHTML = stats.byPic.map(function (p) {
-        const sisaClass = p.sisa < 0 ? 'rma-sisa-neg' : 'rma-sisa-pos';
-        const devCls = dipaColorClass(p.dipaStatus) + ' font-weight-bold';
-        return '<tr class="rma-pic-row-filter" data-pic-name="' + escapeHtml(p.pic) + '">' +
-          '<td class="font-weight-bold">' + escapeHtml(p.pic) + '</td>' +
-          '<td class="text-center">' + p.count + '</td>' +
-          '<td class="text-right">' + formatRupiah(p.rencana) + '</td>' +
-          '<td class="text-right text-teal font-weight-bold">' + formatRupiah(p.realisasi) + '</td>' +
-          '<td class="text-right ' + sisaClass + '">' + formatRupiah(p.sisa) + '</td>' +
-          '<td class="text-right">' +
-            '<span class="' + devCls + '">' + p.deviasiDipaPersen.toFixed(1).replace('.', ',') + '%</span>' +
-            '<span class="rma-dipa-badge ' + dipaBadgeClass(p.dipaStatus) + ' ml-1">' + escapeHtml(p.dipaLabel) + '</span>' +
-            '<div class="text-muted" style="font-size: 0.72rem;">' + formatSignedRupiah(p.deviasi) + ' &bull; Nilai ' + Math.round(p.nilaiDeviasiDipa) + '</div>' +
-          '</td>' +
-          '<td class="text-right font-weight-bold">' + p.persen.toFixed(1).replace('.', ',') + '%</td>' +
-        '</tr>';
-      }).join('');
+      // Akun Cards
+      ['51', '52', '53'].forEach(function (k) {
+        const a = stats.byAkun[k];
+        document.getElementById('akun' + k + 'Count').textContent = a.count + ' keg';
+        document.getElementById('akun' + k + 'Rencana').textContent = formatRupiah(a.rencana);
+        document.getElementById('akun' + k + 'Realisasi').textContent = formatRupiah(a.realisasi);
+        document.getElementById('akun' + k + 'Bar').style.width = Math.min(100, a.persen).toFixed(1) + '%';
+        document.getElementById('akun' + k + 'Sisa').textContent = 'Sisa: ' + formatRupiah(a.sisa);
+        document.getElementById('akun' + k + 'Persen').textContent = a.persen.toFixed(1).replace('.', ',') + '%';
+        const akunDevEl = document.getElementById('akun' + k + 'Deviasi');
+        if (akunDevEl) {
+          akunDevEl.innerHTML = a.deviasiDipaPersen.toFixed(1).replace('.', ',') + '% (Nilai ' + Math.round(a.nilaiDeviasiDipa) + ') &bull; ' + formatSignedRupiah(a.deviasi);
+          akunDevEl.classList.remove('text-danger', 'text-warning', 'text-success');
+          akunDevEl.classList.add(dipaColorClass(a.dipaStatus));
+        }
+
+        const cardEl = document.querySelector('[data-akun-card="' + k + '"]');
+        if (cardEl) cardEl.classList.toggle('is-selected', akunVal === k);
+      });
+
+      // PIC Summary Table
+      const badgePicEl = document.getElementById('badgePicCount');
+      if (badgePicEl) badgePicEl.textContent = stats.byPic.length + ' PIC';
+      const picBody = document.getElementById('picSummaryBody');
+      if (picBody) {
+        if (stats.byPic.length === 0) {
+          picBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada data pada filter terpilih.</td></tr>';
+        } else {
+          picBody.innerHTML = stats.byPic.map(function (p) {
+            const sisaClass = p.sisa < 0 ? 'rma-sisa-neg' : 'rma-sisa-pos';
+            const devCls = dipaColorClass(p.dipaStatus) + ' font-weight-bold';
+            return '<tr class="rma-pic-row-filter" data-pic-name="' + escapeHtml(p.pic) + '">' +
+              '<td class="font-weight-bold">' + escapeHtml(p.pic) + '</td>' +
+              '<td class="text-center">' + p.count + '</td>' +
+              '<td class="text-right">' + formatRupiah(p.rencana) + '</td>' +
+              '<td class="text-right text-teal font-weight-bold">' + formatRupiah(p.realisasi) + '</td>' +
+              '<td class="text-right ' + sisaClass + '">' + formatRupiah(p.sisa) + '</td>' +
+              '<td class="text-right">' +
+                '<span class="' + devCls + '">' + p.deviasiDipaPersen.toFixed(1).replace('.', ',') + '%</span>' +
+                '<span class="rma-dipa-badge ' + dipaBadgeClass(p.dipaStatus) + ' ml-1">' + escapeHtml(p.dipaLabel) + '</span>' +
+                '<div class="text-muted" style="font-size: 0.72rem;">' + formatSignedRupiah(p.deviasi) + ' &bull; Nilai ' + Math.round(p.nilaiDeviasiDipa) + '</div>' +
+              '</td>' +
+              '<td class="text-right font-weight-bold">' + p.persen.toFixed(1).replace('.', ',') + '%</td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+
+      // Charts
+      renderCharts(stats);
     }
-
-    // Charts
-    renderCharts(stats);
 
     function updateTableFooter(rowsSubset, hasSearch) {
       const fStats = hasSearch ? computeStats(rowsSubset) : stats;
       const footLabel = document.getElementById('footTotalLabel');
-      if (footLabel) {
-        footLabel.textContent = hasSearch
-          ? ('TOTAL (Hasil Cari \u00b7 ' + rowsSubset.length + ' baris):')
-          : 'TOTAL:';
-      }
+      if (!footLabel) return;
+      footLabel.textContent = hasSearch
+        ? ('TOTAL (Hasil Cari \u00b7 ' + rowsSubset.length + ' baris):')
+        : 'TOTAL:';
       document.getElementById('footTotalRencana').textContent = formatRupiah(fStats.totalRencana);
       document.getElementById('footTotalRealisasi').textContent = formatRupiah(fStats.totalRealisasi);
       const footSisa = document.getElementById('footTotalSisa');
@@ -1663,29 +1694,30 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('footTotalPersen').textContent = fStats.persen.toFixed(1).replace('.', ',') + '%';
     }
 
-    // Table Footer (initial state before DataTable init)
-    updateTableFooter(filtered, false);
-
-    // Table Last Updated badge
-    let latestTsRaw = '';
-    filtered.forEach(function (r) {
-      const ts = r.updated_at || r.created_at || '';
-      if (ts && ts > latestTsRaw) latestTsRaw = ts;
-    });
-    const lastUpdEl = document.getElementById('tableLastUpdatedInfo');
-    if (lastUpdEl) {
-      const latestFmt = formatDateTimeIndo(latestTsRaw);
-      lastUpdEl.innerHTML = '<i class="far fa-clock text-teal mr-1"></i> Terakhir diperbarui: <strong>' + escapeHtml(latestFmt.fullStr) + '</strong>';
-    }
-
-    // DataTable rebuild
-    if (dataTableInstance) {
-      dataTableInstance.destroy();
-      dataTableInstance = null;
-    }
-
     const tbody = document.getElementById('monitoringTableBody');
-    tbody.innerHTML = filtered.map(function (r, idx) {
+    if (tbody) {
+      // Table Footer (initial state before DataTable init)
+      updateTableFooter(filtered, false);
+
+      // Table Last Updated badge
+      let latestTsRaw = '';
+      filtered.forEach(function (r) {
+        const ts = r.updated_at || r.created_at || '';
+        if (ts && ts > latestTsRaw) latestTsRaw = ts;
+      });
+      const lastUpdEl = document.getElementById('tableLastUpdatedInfo');
+      if (lastUpdEl) {
+        const latestFmt = formatDateTimeIndo(latestTsRaw);
+        lastUpdEl.innerHTML = '<i class="far fa-clock text-teal mr-1"></i> Terakhir diperbarui: <strong>' + escapeHtml(latestFmt.fullStr) + '</strong>';
+      }
+
+      // DataTable rebuild
+      if (dataTableInstance) {
+        dataTableInstance.destroy();
+        dataTableInstance = null;
+      }
+
+      tbody.innerHTML = filtered.map(function (r, idx) {
       const sisa = r.rencana - r.realisasi;
       const pct = r.rencana > 0 ? ((r.realisasi / r.rencana) * 100) : 0;
       const dipa = calcDeviasiDipa(r.rencana, r.realisasi);
@@ -1808,8 +1840,9 @@ document.addEventListener('DOMContentLoaded', function () {
         window.scrollTo(window.scrollX, prevScrollY);
       });
     }
+    }
 
-    // Update URL & Export Link
+    // Update URL & Export Link & Sub-Page Switcher
     const params = new URLSearchParams();
     const bMulai = document.getElementById('filterBulanMulai').value;
     const bSelesai = document.getElementById('filterBulanSelesai').value;
@@ -1820,18 +1853,28 @@ document.addEventListener('DOMContentLoaded', function () {
     if (picVal) params.set('pic', picVal);
     if (allMonthsFlag === '1') params.set('all_months', '1');
     const qs = params.toString();
-    document.getElementById('btnExportExcel').setAttribute('data-export-url', '/relaxtime/monitoring-anggaran/export' + (qs ? '?' + qs : ''));
+    const btnExportEl = document.getElementById('btnExportExcel');
+    if (btnExportEl) {
+      btnExportEl.setAttribute('data-export-url', '/relaxtime/monitoring-anggaran/export' + (qs ? '?' + qs : ''));
+    }
+    const btnSwitchEl = document.getElementById('btnSwitchSubPage');
+    if (btnSwitchEl) {
+      const switchBase = btnSwitchEl.getAttribute('data-base-url') || '';
+      if (switchBase) btnSwitchEl.setAttribute('href', switchBase + (qs ? '?' + qs : ''));
+    }
     if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, '', '/relaxtime/monitoring-anggaran' + (qs ? '?' + qs : ''));
+      window.history.replaceState(null, '', BASE_PAGE_URL + (qs ? '?' + qs : ''));
     }
 
     updateBulkDeleteBar();
   }
 
   function updateBulkDeleteBar() {
-    const checked = document.querySelectorAll('.row-check:checked').length;
     const btn = document.getElementById('btnBulkDelete');
-    document.getElementById('bulkDeleteCount').textContent = checked;
+    const countEl = document.getElementById('bulkDeleteCount');
+    if (!btn || !countEl) return;
+    const checked = document.querySelectorAll('.row-check:checked').length;
+    countEl.textContent = checked;
     btn.classList.toggle('d-none', checked === 0);
   }
 
@@ -1870,7 +1913,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   document.getElementById('btnResetFilter').addEventListener('click', function () {
-    window.location.href = '/relaxtime/monitoring-anggaran';
+    window.location.href = BASE_PAGE_URL;
   });
 
   // Click Akun card to filter
@@ -1884,14 +1927,17 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Click PIC summary row to filter
-  document.getElementById('picSummaryBody').addEventListener('click', function (e) {
-    const tr = e.target.closest('[data-pic-name]');
-    if (!tr) return;
-    const pName = tr.getAttribute('data-pic-name');
-    const sel = document.getElementById('filterPic');
-    sel.value = sel.value.toLowerCase() === pName.toLowerCase() ? '' : pName;
-    renderDashboardAndTable();
-  });
+  const picSummaryBodyEl = document.getElementById('picSummaryBody');
+  if (picSummaryBodyEl) {
+    picSummaryBodyEl.addEventListener('click', function (e) {
+      const tr = e.target.closest('[data-pic-name]');
+      if (!tr) return;
+      const pName = tr.getAttribute('data-pic-name');
+      const sel = document.getElementById('filterPic');
+      sel.value = sel.value.toLowerCase() === pName.toLowerCase() ? '' : pName;
+      renderDashboardAndTable();
+    });
+  }
 
   // Rupiah input formatting
   document.querySelectorAll('.rma-rupiah-input').forEach(function (inp) {
@@ -2442,7 +2488,9 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Table Actions: Edit & Delete & Checkboxes
-  document.getElementById('monitoringTable').addEventListener('click', async function (e) {
+  const monitoringTableEl = document.getElementById('monitoringTable');
+  if (monitoringTableEl) {
+  monitoringTableEl.addEventListener('click', async function (e) {
     const editBtn = e.target.closest('.btn-edit-row');
     if (editBtn) {
       const id = parseInt(editBtn.getAttribute('data-id'), 10);
@@ -2584,6 +2632,7 @@ document.addEventListener('DOMContentLoaded', function () {
       updateBulkDeleteBar();
     }
   });
+  }
 
   document.querySelectorAll('.rma-rupiah-simple').forEach(function (inp) {
     inp.addEventListener('input', function () {
@@ -2702,48 +2751,54 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  document.getElementById('checkAllRows').addEventListener('change', function () {
-    const checked = this.checked;
-    document.querySelectorAll('.row-check').forEach(function (cb) {
-      cb.checked = checked;
+  const checkAllRowsEl = document.getElementById('checkAllRows');
+  if (checkAllRowsEl) {
+    checkAllRowsEl.addEventListener('change', function () {
+      const checked = this.checked;
+      document.querySelectorAll('.row-check').forEach(function (cb) {
+        cb.checked = checked;
+      });
+      updateBulkDeleteBar();
     });
-    updateBulkDeleteBar();
-  });
+  }
 
-  document.getElementById('btnBulkDelete').addEventListener('click', async function () {
-    const ids = Array.from(document.querySelectorAll('.row-check:checked')).map(cb => cb.value);
-    if (!ids.length) return;
-    const conf = await Swal.fire({
-      icon: 'warning',
-      title: 'Hapus ' + ids.length + ' data terpilih?',
-      text: 'Data terpilih akan dihapus permanen.',
-      showCancelButton: true,
-      confirmButtonColor: '#dc2626',
-      confirmButtonText: 'Hapus Semua',
-      cancelButtonText: 'Batal'
-    });
-    if (!conf.isConfirmed) return;
+  const btnBulkDeleteEl = document.getElementById('btnBulkDelete');
+  if (btnBulkDeleteEl) {
+    btnBulkDeleteEl.addEventListener('click', async function () {
+      const ids = Array.from(document.querySelectorAll('.row-check:checked')).map(cb => cb.value);
+      if (!ids.length) return;
+      const conf = await Swal.fire({
+        icon: 'warning',
+        title: 'Hapus ' + ids.length + ' data terpilih?',
+        text: 'Data terpilih akan dihapus permanen.',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Hapus Semua',
+        cancelButtonText: 'Batal'
+      });
+      if (!conf.isConfirmed) return;
 
-    const fd = new FormData();
-    ids.forEach(id => fd.append('ids[]', id));
-    const res = await fetch('/relaxtime/monitoring-anggaran/bulk-delete', {
-      method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      body: fd
+      const fd = new FormData();
+      ids.forEach(id => fd.append('ids[]', id));
+      const res = await fetch('/relaxtime/monitoring-anggaran/bulk-delete', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: fd
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const delSet = new Set((json.deleted_ids || ids).map(v => parseInt(v, 10)));
+        ALL_ROWS = ALL_ROWS.filter(r => !delSet.has(r.id));
+        ALL_YEAR_ROWS = ALL_YEAR_ROWS.filter(r => !delSet.has(r.id));
+        if (checkAllRowsEl) checkAllRowsEl.checked = false;
+        renderDashboardAndTable({ preserveTableState: true });
+        renderTargetComparison();
+        Toast.fire({ icon: 'success', title: json.message });
+      } else {
+        Swal.fire('Gagal', json.message || 'Gagal menghapus data terpilih.', 'error');
+      }
     });
-    const json = await res.json();
-    if (res.ok && json.success) {
-      const delSet = new Set((json.deleted_ids || ids).map(v => parseInt(v, 10)));
-      ALL_ROWS = ALL_ROWS.filter(r => !delSet.has(r.id));
-      ALL_YEAR_ROWS = ALL_YEAR_ROWS.filter(r => !delSet.has(r.id));
-      document.getElementById('checkAllRows').checked = false;
-      renderDashboardAndTable({ preserveTableState: true });
-      renderTargetComparison();
-      Toast.fire({ icon: 'success', title: json.message });
-    } else {
-      Swal.fire('Gagal', json.message || 'Gagal menghapus data terpilih.', 'error');
-    }
-  });
+  }
 
   // Submit Import Excel
   document.getElementById('formImportExcel').addEventListener('submit', async function (e) {

@@ -526,8 +526,8 @@ $activeMenu = $activeMenu ?? '';
     </li>
     <!-- APLIKASI SINADI -->
 
-    <li id="relaxtime" class="nav-item <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran', 'relaxtimeRealisasiTransaksi', 'relaxtimeRealisasiSP2D', 'relaxtimeRealisasiAkrual', 'relaxtimeTargetBulanan', 'relaxtimePengaturan', 'relaxtimePagu', 'relaxtimeRealisasi', 'hasilRapatMonev']) ? "menu-open" : ""; ?>">
-      <a href="#" class="nav-link <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran', 'relaxtimeRealisasiTransaksi', 'relaxtimeRealisasiSP2D', 'relaxtimeRealisasiAkrual', 'relaxtimeTargetBulanan', 'relaxtimePengaturan', 'relaxtimePagu', 'relaxtimeRealisasi', 'hasilRapatMonev']) ? "active" : ""; ?>">
+    <li id="relaxtime" class="nav-item <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran', 'relaxtimeMonitoringAnggaranRincian', 'relaxtimeRealisasiTransaksi', 'relaxtimeRealisasiSP2D', 'relaxtimeRealisasiAkrual', 'relaxtimeTargetBulanan', 'relaxtimePengaturan', 'relaxtimePagu', 'relaxtimeRealisasi', 'hasilRapatMonev']) ? "menu-open" : ""; ?>">
+      <a href="#" class="nav-link <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran', 'relaxtimeMonitoringAnggaranRincian', 'relaxtimeRealisasiTransaksi', 'relaxtimeRealisasiSP2D', 'relaxtimeRealisasiAkrual', 'relaxtimeTargetBulanan', 'relaxtimePengaturan', 'relaxtimePagu', 'relaxtimeRealisasi', 'hasilRapatMonev']) ? "active" : ""; ?>">
         <i class="nav-icon fas fa-money-check-alt"></i>
         <p>
           RELAXTIME
@@ -583,11 +583,28 @@ $activeMenu = $activeMenu ?? '';
           <hr class="nav-divider-line" />
         </li>
 
-        <li class="nav-item">
-          <a href="/relaxtime/monitoring-anggaran" class="nav-link <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran']) ? "active" : ""; ?>">
+        <li class="nav-item <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran', 'relaxtimeMonitoringAnggaranRincian']) ? "menu-open" : ""; ?>">
+          <a href="#" class="nav-link <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran', 'relaxtimeMonitoringAnggaranRincian']) ? "active" : ""; ?>">
             <i class="far fa-circle nav-icon"></i>
-            <p>Monitoring Anggaran</p>
+            <p>
+              Monitoring Anggaran
+              <i class="fas fa-angle-left right"></i>
+            </p>
           </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="/relaxtime/monitoring-anggaran" class="nav-link <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaran']) ? "active" : ""; ?>">
+                <i class="far fa-dot-circle nav-icon"></i>
+                <p>Dashboard Monitoring</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/relaxtime/monitoring-anggaran/rincian" class="nav-link <?= in_array($activeMenu, ['relaxtimeMonitoringAnggaranRincian']) ? "active" : ""; ?>">
+                <i class="far fa-dot-circle nav-icon"></i>
+                <p>Rincian Kegiatan Anggaran</p>
+              </a>
+            </li>
+          </ul>
         </li>
         <li class="nav-item">
           <a href="/relaxtime/hasil_rapat_monev" class="nav-link <?= in_array($activeMenu, ['hasilRapatMonev']) ? "active" : ""; ?>">

@@ -27,6 +27,22 @@ class MonitoringAnggaran extends BaseController
 
     public function index()
     {
+        return view(
+            'relaxtime/monitoring_anggaran',
+            $this->prepareMonitoringViewData('dashboard', 'relaxtimeMonitoringAnggaran', 'RELAXTIME | Monitoring Anggaran')
+        );
+    }
+
+    public function rincian()
+    {
+        return view(
+            'relaxtime/monitoring_anggaran',
+            $this->prepareMonitoringViewData('rincian', 'relaxtimeMonitoringAnggaranRincian', 'RELAXTIME | Rincian Kegiatan Anggaran')
+        );
+    }
+
+    private function prepareMonitoringViewData(string $viewMode, string $activeMenu, string $title): array
+    {
         $allMonths = $this->request->getGet('all_months') === '1'
             || $this->request->getGet('all_dates') === '1';
 
@@ -93,9 +109,10 @@ class MonitoringAnggaran extends BaseController
         $targetModel = new RelaxtimeMonitoringTargetModel();
         $targetConfig = $targetModel->getConfigByYear($targetYear);
 
-        $data = [
-            'title' => 'RELAXTIME | Monitoring Anggaran',
-            'activeMenu' => 'relaxtimeMonitoringAnggaran',
+        return [
+            'title' => $title,
+            'activeMenu' => $activeMenu,
+            'viewMode' => $viewMode,
             'rows' => $filteredRows,
             'allDateRows' => $allDateRows,
             'yearRows' => $yearRows,
@@ -114,8 +131,6 @@ class MonitoringAnggaran extends BaseController
             'rkksDokumen' => $rkksDokumen,
             'rkksRekapOptions' => $rkksRekapOptions,
         ];
-
-        return view('relaxtime/monitoring_anggaran', $data);
     }
 
     public function saveTargetTriwulan()

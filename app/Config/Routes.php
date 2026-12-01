@@ -471,6 +471,7 @@ $routes->delete('/tata_naskah_dinas/template_naskah/hapus_naskah/(:num)', 'Arkab
 
 // ROUTES FOR RELAXTIME
 $routes->get('/relaxtime/monitoring-anggaran', 'Relaxtime\MonitoringAnggaran::index');
+$routes->get('/relaxtime/monitoring-anggaran/rincian', 'Relaxtime\MonitoringAnggaran::rincian');
 $routes->post('/relaxtime/monitoring-anggaran/store', 'Relaxtime\MonitoringAnggaran::store');
 $routes->post('/relaxtime/monitoring-anggaran/update/(:num)', 'Relaxtime\MonitoringAnggaran::update/$1');
 $routes->post('/relaxtime/monitoring-anggaran/tindak-lanjut/(:num)', 'Relaxtime\MonitoringAnggaran::saveTindakLanjut/$1');
