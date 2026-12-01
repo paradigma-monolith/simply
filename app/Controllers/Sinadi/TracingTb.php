@@ -334,13 +334,16 @@ class TracingTb extends BaseController
 
         $allRows = $builder->orderBy('sinadi_tracing_tb.created_at', 'DESC')->findAll();
 
+        $uploadableCodes = array_keys(SinadiTracingTbSchema::getDokumenMap());
+
         // Hitung statistik dokumen yang terunggah per pengajuan (single query)
         $docCounts = [];
-        if (!empty($allRows)) {
+        if (!empty($allRows) && !empty($uploadableCodes)) {
             $ids = array_column($allRows, 'id_tracing_tb');
             $rawCounts = $this->dokumenModel->builder()
                 ->select('id_tracing_tb, COUNT(CASE WHEN nama_file IS NOT NULL AND nama_file != "" THEN 1 END) AS uploaded_count, SUM(checklist_bkk) AS checked_bkk')
                 ->whereIn('id_tracing_tb', $ids)
+                ->whereIn('kode_dokumen', $uploadableCodes)
                 ->groupBy('id_tracing_tb')
                 ->get()
                 ->getResultArray();

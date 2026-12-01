@@ -14,9 +14,10 @@ $badgeMap = [
     'ACC BKK'       => 'badge-success',
 ];
 $badgeCls = $badgeMap[$statusPengajuan] ?? 'badge-secondary';
+$uploadableMap = \App\Libraries\SinadiTracingTbSchema::getDokumenMap();
 $uploadedDocsCount = 0;
-foreach ($dokumenMap as $dmRow) {
-    if (!empty($dmRow['nama_file'])) {
+foreach ($dokumenMap as $kodeDm => $dmRow) {
+    if (isset($uploadableMap[$kodeDm]) && !empty($dmRow['nama_file'])) {
         $uploadedDocsCount++;
     }
 }
@@ -232,6 +233,15 @@ foreach ($dokumenMap as $dmRow) {
               </thead>
               <tbody>
                 <?php $dn = 1; foreach ($akun['dokumen'] as $doc) :
+                  if (!empty($doc['is_divider'])) :
+                ?>
+                  <tr class="table-secondary bg-light">
+                    <td colspan="6" class="font-weight-bold text-dark py-1">
+                      <i class="fas fa-folder-open text-info mr-1"></i> <?= esc($doc['nama']); ?>
+                      <small class="text-muted font-weight-normal ml-1">(Pembatas dokumen yang dilengkapi per-Lokus)</small>
+                    </td>
+                  </tr>
+                <?php continue; endif;
                   $kodeDok = $doc['kode'];
                   $saved = $dokumenMap[$kodeDok] ?? null;
                   $hasFile = !empty($saved['nama_file']);

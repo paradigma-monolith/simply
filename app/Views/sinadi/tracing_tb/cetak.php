@@ -191,6 +191,12 @@
         <th colspan="2">Catatan Verifikator BKK</th>
       </tr>
       <?php foreach ($akun['dokumen'] as $doc) :
+        if (!empty($doc['is_divider'])) :
+      ?>
+        <tr style="background:#f1f5f9;">
+          <td colspan="6" style="font-weight:700;"><?= esc($doc['nama']); ?></td>
+        </tr>
+      <?php continue; endif;
         $saved = $dokumenMap[$doc['kode']] ?? null;
         $hasFile = !empty($saved['nama_file']);
         $chkBkk = !empty($saved['checklist_bkk']);

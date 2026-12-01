@@ -13,9 +13,13 @@ $totalDokumenAll = 0;
 $uploadedCountInit = 0;
 $akunDocCounts = [];
 foreach ($accounts as $kodeAk => $ak) {
-    $akunTotal = count($ak['dokumen']);
+    $akunTotal = 0;
     $akunUp = 0;
     foreach ($ak['dokumen'] as $d) {
+        if (!empty($d['is_divider'])) {
+            continue;
+        }
+        $akunTotal++;
         $totalDokumenAll++;
         if (!empty($dokumenMap[$d['kode']]['nama_file'])) {
             $uploadedCountInit++;
@@ -454,7 +458,7 @@ $tabShortNames = [
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-1" style="gap: 6px;">
                   <div class="small font-weight-bold text-dark">
                     <i class="fas fa-file-upload text-<?= esc($akun['badge_color']); ?> mr-1"></i>
-                    Upload Dokumen Klaim &amp; Pertanggungjawaban (<?= count($akun['dokumen']); ?> Item)
+                    Upload Dokumen Klaim &amp; Pertanggungjawaban (<?= (int) ($akunDocCounts[$kodeAkun]['total'] ?? count($akun['dokumen'])); ?> Item)
                   </div>
                   <small class="text-muted">Format: PDF, Word (.doc/.docx), Excel (.xls/.xlsx), PNG/JPEG (maks 15 MB)</small>
                 </div>
@@ -472,6 +476,15 @@ $tabShortNames = [
                     </thead>
                     <tbody>
                       <?php $docNo = 1; foreach ($akun['dokumen'] as $doc) :
+                        if (!empty($doc['is_divider'])) :
+                      ?>
+                        <tr class="table-secondary bg-light">
+                          <td colspan="5" class="font-weight-bold text-dark py-1">
+                            <i class="fas fa-folder-open text-info mr-1"></i> <?= esc($doc['nama']); ?>
+                            <small class="text-muted font-weight-normal ml-1">(Pembatas dokumen yang dilengkapi per-Lokus)</small>
+                          </td>
+                        </tr>
+                      <?php continue; endif;
                         $kodeDok = $doc['kode'];
                         $savedDoc = $dokumenMap[$kodeDok] ?? null;
                         $hasFile = !empty($savedDoc['nama_file']);

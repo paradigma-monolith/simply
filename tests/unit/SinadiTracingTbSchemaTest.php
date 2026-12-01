@@ -77,4 +77,21 @@ final class SinadiTracingTbSchemaTest extends TestCase
         $this->assertSame('image/png', SinadiTracingTbSchema::resolveDokumenMimeType('png', 'image/png'));
         $this->assertSame('image/jpeg', SinadiTracingTbSchema::resolveDokumenMimeType('jpeg', 'image/jpeg'));
     }
+
+    public function testDividerItemIsExcludedFromUploadableDokumenMap(): void
+    {
+        $accounts = SinadiTracingTbSchema::getAccounts();
+        $dividerFound = false;
+        foreach ($accounts['524111']['dokumen'] as $doc) {
+            if (($doc['kode'] ?? '') === '524111_dilengkapi_per_lokus') {
+                $dividerFound = !empty($doc['is_divider']);
+                break;
+            }
+        }
+        $this->assertTrue($dividerFound);
+
+        $map = SinadiTracingTbSchema::getDokumenMap();
+        $this->assertArrayNotHasKey('524111_dilengkapi_per_lokus', $map);
+        $this->assertCount(35, $map);
+    }
 }

@@ -235,7 +235,7 @@ class SinadiTracingTbSchema
                     ['kode' => '524111_kuitansi_dpr_dinkes', 'kategori' => 'Wajib', 'nama' => 'Kuitansi & DPR Dinkes', 'radiografer_only' => false],
                     ['kode' => '524111_kuitansi_dpr_kader', 'kategori' => 'Wajib', 'nama' => 'Kuitansi & DPR Kader', 'radiografer_only' => false],
                     ['kode' => '524111_daftar_hadir_gabungan', 'kategori' => 'Wajib', 'nama' => 'Mengisi form daftar hadir gabungan', 'radiografer_only' => false],
-                    ['kode' => '524111_dilengkapi_per_lokus', 'kategori' => 'Wajib', 'nama' => 'Dilengkapi per-Lokus', 'radiografer_only' => false],
+                    ['kode' => '524111_dilengkapi_per_lokus', 'kategori' => 'Pembatas', 'nama' => 'Dilengkapi per-Lokus', 'radiografer_only' => false, 'is_divider' => true],
                     ['kode' => '524111_laporan_template', 'kategori' => 'Wajib', 'nama' => 'Laporan sesuai template', 'radiografer_only' => false],
                     ['kode' => '524111_foto_geotagging', 'kategori' => 'Wajib', 'nama' => 'Foto geotagging dlm laporan', 'radiografer_only' => false],
                     ['kode' => '524111_bukti_kehadiran_8jam', 'kategori' => 'Wajib', 'nama' => 'Form bukti kehadiran s.d 8 jam tandatangan & stempel pejabat sesuai lokasi kegiatan', 'radiografer_only' => false],
@@ -290,6 +290,9 @@ class SinadiTracingTbSchema
         $map = [];
         foreach (self::getAccounts() as $kodeAkun => $akun) {
             foreach ($akun['dokumen'] as $doc) {
+                if (!empty($doc['is_divider'])) {
+                    continue;
+                }
                 $map[$doc['kode']] = [
                     'kode_akun' => $kodeAkun,
                     'kode_dokumen' => $doc['kode'],
