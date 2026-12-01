@@ -1586,14 +1586,16 @@
       if ($('[data-toggle="tooltip"]').length) {
         $('[data-toggle="tooltip"]').tooltip();
       }
-      //Initialize Select2 Elements
-      if ($('.select2').length) {
-        $('.select2').select2();
+      //Initialize Select2 Elements (hanya <select> yang belum diinisialisasi agar span .select2-container milik view tidak ter-wrap ulang)
+      var $select2Targets = $('select.select2').not('.select2-hidden-accessible');
+      if ($select2Targets.length) {
+        $select2Targets.select2();
       }
 
       //Initialize Select2 Elements
-      if ($('.select2bs4').length) {
-        $('.select2bs4').select2({
+      var $select2bs4Targets = $('select.select2bs4').not('.select2-hidden-accessible');
+      if ($select2bs4Targets.length) {
+        $select2bs4Targets.select2({
           theme: 'bootstrap4'
         });
       }

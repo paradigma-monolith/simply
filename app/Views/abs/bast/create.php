@@ -263,9 +263,9 @@ foreach ($pegawaiList as $p) {
 
 <script>
   $(function() {
-    var PEGAWAI_MAP = <?= json_encode($pegawaiJsonMap, JSON_UNESCAPED_UNICODE); ?>;
+    var PEGAWAI_MAP = <?= json_encode(empty($pegawaiJsonMap) ? new \stdClass() : $pegawaiJsonMap, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
     var NEXT_URUT = <?= (int) ($nextNomorUrut ?? 1); ?>;
-    var PRESELECTED = <?= json_encode($preselectedItem, JSON_UNESCAPED_UNICODE); ?>;
+    var PRESELECTED = <?= json_encode($preselectedItem, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
     var HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     var BULAN_ID = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -278,7 +278,14 @@ foreach ($pegawaiList as $p) {
         .replace(/'/g, '&#39;');
     }
 
-    $('.select2-duk, .select2-wilker').select2({ width: '100%' });
+    if ($.fn && $.fn.select2) {
+      $('select.select2-duk, select.select2-wilker').each(function() {
+        var $el = $(this);
+        if (!$el.hasClass('select2-hidden-accessible')) {
+          $el.select2({ theme: 'bootstrap4', width: '100%' });
+        }
+      });
+    }
 
     function updatePegawaiPreview(selectId, boxId) {
       var pid = parseInt($(selectId).val(), 10) || 0;
@@ -336,41 +343,44 @@ foreach ($pegawaiList as $p) {
     });
 
     var currentSelectedBmn = null;
-    $('#bmnSearchSelect').select2({
-      width: '100%',
-      placeholder: '-- Ketik Kode Barang / Nama Barang / NUP / Register --',
-      allowClear: true,
-      ajax: {
-        url: '/abs/bast/search_bmn',
-        dataType: 'json',
-        delay: 250,
-        data: function(params) {
-          return {
-            q: params.term || '',
-            only_undistributed: $('#chkOnlyUndistributed').is(':checked') ? '1' : '0'
-          };
-        },
-        processResults: function(data) {
-          return { results: data.results || [] };
-        },
-        cache: false
-      }
-    }).on('select2:select', function(e) {
-      var item = e.params.data || null;
-      currentSelectedBmn = item;
-      if (item) {
-        var dispName = item.nama_barang + (item.merk_tipe ? ' (' + item.merk_tipe + ')' : '');
-        $('#pickerNamaBarang').val(dispName);
-        $('#pickerRegNup').val((item.no_register || '-') + ' / ' + (item.nup || '-'));
-        if (!$('#jenis_barang').val().trim() && item.jenis_bmn) {
-          $('#jenis_barang').val(item.jenis_bmn);
+    if ($.fn && $.fn.select2) {
+      $('#bmnSearchSelect').select2({
+        theme: 'bootstrap4',
+        width: '100%',
+        placeholder: '-- Ketik Kode Barang / Nama Barang / NUP / Register --',
+        allowClear: true,
+        ajax: {
+          url: '/abs/bast/search_bmn',
+          dataType: 'json',
+          delay: 250,
+          data: function(params) {
+            return {
+              q: params.term || '',
+              only_undistributed: $('#chkOnlyUndistributed').is(':checked') ? '1' : '0'
+            };
+          },
+          processResults: function(data) {
+            return { results: data.results || [] };
+          },
+          cache: false
         }
-      }
-    }).on('select2:clear', function() {
-      currentSelectedBmn = null;
-      $('#pickerNamaBarang').val('');
-      $('#pickerRegNup').val('');
-    });
+      }).on('select2:select', function(e) {
+        var item = e.params.data || null;
+        currentSelectedBmn = item;
+        if (item) {
+          var dispName = item.nama_barang + (item.merk_tipe ? ' (' + item.merk_tipe + ')' : '');
+          $('#pickerNamaBarang').val(dispName);
+          $('#pickerRegNup').val((item.no_register || '-') + ' / ' + (item.nup || '-'));
+          if (!$('#jenis_barang').val().trim() && item.jenis_bmn) {
+            $('#jenis_barang').val(item.jenis_bmn);
+          }
+        }
+      }).on('select2:clear', function() {
+        currentSelectedBmn = null;
+        $('#pickerNamaBarang').val('');
+        $('#pickerRegNup').val('');
+      });
+    }
 
     var rowIdx = 0;
     function renumberRows() {
