@@ -726,6 +726,7 @@ $routes->get('/abs/manajemen_qr_code', 'Abs\Data::absQRCode');
 $routes->get('abs/generate_file_qr_code/(:any)', 'Export\Pdf::absQRCode/$1');
 $routes->post('/abs/ajax/countLabel', 'Abs\Ajax::countLabel');
 $routes->post('/abs/ajax/getFile', 'Abs\Ajax::getFile');
+$routes->post('/abs/ajax/previewFilterQrCount', 'Abs\Ajax::previewFilterQrCount');
 $routes->get('/abs/download/(:any)', 'Abs\Crud::getFile/$1');
 $routes->delete('/abs/dlt_file_abs/(:any)', 'Abs\Crud::delete_file_abs/$1');
 

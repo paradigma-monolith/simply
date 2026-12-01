@@ -282,6 +282,25 @@ class Ajax extends BaseController
       echo json_encode($msg);
     }
   }
+
+  public function previewFilterQrCount()
+  {
+    $filters = [
+      'unit_kerja' => $this->request->getVar('unit_kerja'),
+      'lantai'     => $this->request->getVar('lantai'),
+      'ruang'      => $this->request->getVar('ruang'),
+      'jenis'      => $this->request->getVar('jenis'),
+    ];
+
+    \App\Libraries\AbsBmnBastHelper::applyQrLocationFilter($this->absLokasiModel, $filters);
+    $total = $this->absLokasiModel->countAllResults();
+
+    return $this->response->setJSON([
+      'status' => 'success',
+      'total'  => (int) $total,
+      'limit'  => 441,
+    ]);
+  }
   public function countLabel()
   {
     if ($this->request->isAJAX()) {

@@ -99,20 +99,22 @@
             </div>
           </div>
           <div class="abs-qr-body">
-            <form action="/abs/export_file_qr_code" method="post" target="_blank">
+            <form action="/abs/export_file_qr_code" method="post" target="_blank" id="formExportQrPerLokasi">
               <div class="form-group">
-                <label>Wilayah Kerja <span class="text-danger">*</span></label>
-                <select required name="unit_kerja" class="form-control select2" style="width: 100%;">
-                  <option value="">-- Pilih Wilayah Kerja --</option>
+                <label>Wilayah Kerja</label>
+                <select name="unit_kerja" id="qrFilterUnitKerja" class="form-control select2 qr-filter-input" style="width: 100%;">
+                  <option value="">-- Semua Wilayah Kerja --</option>
+                  <option value="0">Belum Berlokasi / Belum Terdistribusi</option>
                   <?php foreach (($unit_kerja ?? []) as $data) : ?>
                     <option value="<?= $data['id_unit_kerja']; ?>"><?= esc($data['unit_kerja']); ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>
               <div class="form-group">
-                <label>Lantai <span class="text-danger">*</span></label>
-                <select required name="lantai" class="form-control select2" style="width: 100%;">
-                  <option value="">-- Pilih Lantai --</option>
+                <label>Lantai</label>
+                <select name="lantai" id="qrFilterLantai" class="form-control select2 qr-filter-input" style="width: 100%;">
+                  <option value="">-- Semua Lantai --</option>
+                  <option value="0">Tanpa Lantai / Belum Terlokasi</option>
                   <?php foreach (($lantai ?? []) as $data) : ?>
                     <option value="<?= $data['id_abs_lantai']; ?>"><?= esc($data['lantai']); ?></option>
                   <?php endforeach; ?>
@@ -120,8 +122,9 @@
               </div>
               <div class="form-group">
                 <label>Ruang</label>
-                <select name="ruang" class="form-control select2" style="width: 100%;">
+                <select name="ruang" id="qrFilterRuang" class="form-control select2 qr-filter-input" style="width: 100%;">
                   <option value="">-- Semua Ruang --</option>
+                  <option value="0">Tanpa Ruang</option>
                   <?php foreach (($ruang ?? []) as $data) : ?>
                     <option value="<?= $data['id_abs_ruang']; ?>"><?= esc($data['ruang']); ?></option>
                   <?php endforeach; ?>
@@ -129,8 +132,9 @@
               </div>
               <div class="form-group">
                 <label>Kategori Barang</label>
-                <select name="jenis" class="form-control select2" style="width: 100%;">
+                <select name="jenis" id="qrFilterJenis" class="form-control select2 qr-filter-input" style="width: 100%;">
                   <option value="">-- Semua Kategori --</option>
+                  <option value="0">Tanpa Kategori</option>
                   <?php foreach (($jenis ?? []) as $data) : ?>
                     <option value="<?= $data['id_abs_jenis']; ?>"><?= esc($data['jenis']); ?></option>
                   <?php endforeach; ?>
@@ -143,7 +147,10 @@
                   <option value="1m">Kertas 1 Meter</option>
                 </select>
               </div>
-              <button type="submit" class="btn btn-danger btn-block font-weight-bold">
+              <div id="qrFilterCountBox" class="alert alert-light border py-2 px-3 small mb-2 text-muted">
+                Memeriksa jumlah data BMN...
+              </div>
+              <button type="submit" id="btnExportQrLokasi" class="btn btn-danger btn-block font-weight-bold">
                 <i class="fas fa-file-pdf mr-1"></i> Export PDF QR Code
               </button>
             </form>
@@ -235,6 +242,63 @@
       }
     });
   }
+
+  var qrFilterMatchedCount = null;
+  function refreshQrFilterCount() {
+    var $box = $('#qrFilterCountBox');
+    var $btn = $('#btnExportQrLokasi');
+    $box.removeClass('alert-success alert-warning alert-danger').addClass('alert-light text-muted')
+      .html('<i class="fas fa-spinner fa-spin mr-1"></i> Memeriksa jumlah data BMN...');
+
+    $.ajax({
+      url: '/abs/ajax/previewFilterQrCount',
+      method: 'post',
+      dataType: 'json',
+      data: $('#formExportQrPerLokasi').serialize(),
+      success: function(res) {
+        var total = res && typeof res.total !== 'undefined' ? parseInt(res.total, 10) : 0;
+        var limit = res && res.limit ? parseInt(res.limit, 10) : 441;
+        qrFilterMatchedCount = total;
+        if (total <= 0) {
+          $box.removeClass('alert-light text-muted alert-success')
+            .addClass('alert-warning')
+            .html('<i class="fas fa-exclamation-triangle mr-1"></i> <strong>0 data BMN</strong> ditemukan pada kombinasi filter ini. Ubah filter ke <strong>-- Semua --</strong> atau pilih lokasi lain.');
+          $btn.prop('disabled', true);
+        } else if (total > limit) {
+          $box.removeClass('alert-light text-muted alert-warning')
+            .addClass('alert-success')
+            .html('<i class="fas fa-check-circle mr-1"></i> Ditemukan <strong>' + total + '</strong> data BMN (maksimal ' + limit + ' stiker pertama per file PDF).');
+          $btn.prop('disabled', false);
+        } else {
+          $box.removeClass('alert-light text-muted alert-warning')
+            .addClass('alert-success')
+            .html('<i class="fas fa-check-circle mr-1"></i> Ditemukan <strong>' + total + ' data BMN</strong> siap cetak.');
+          $btn.prop('disabled', false);
+        }
+      },
+      error: function() {
+        qrFilterMatchedCount = null;
+        $box.removeClass('alert-warning alert-success').addClass('alert-light text-muted')
+          .text('Pilih filter lokasi atau kategori untuk melihat jumlah barang.');
+        $btn.prop('disabled', false);
+      }
+    });
+  }
+
+  $('.qr-filter-input').on('change', refreshQrFilterCount);
+  $('#formExportQrPerLokasi').on('submit', function(e) {
+    if (qrFilterMatchedCount === 0) {
+      e.preventDefault();
+      Swal.fire({
+        icon: 'warning',
+        title: 'Data BMN Kosong',
+        text: 'Tidak ada data BMN yang cocok dengan kombinasi filter lokasi/kategori yang dipilih.'
+      });
+    }
+  });
+  $(function() {
+    refreshQrFilterCount();
+  });
 </script>
 
 <?= $this->endSection(); ?>

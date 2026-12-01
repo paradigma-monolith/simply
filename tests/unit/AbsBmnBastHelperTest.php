@@ -108,4 +108,38 @@ final class AbsBmnBastHelperTest extends TestCase
         $this->assertStringContainsString('Tahun Perolehan : -', $html);
         $this->assertStringContainsString('Balai Kekarantinaan Kesehatan Kelas I Bandung', $html);
     }
+
+    public function testApplyQrLocationFilterBuildsExpectedQueries(): void
+    {
+        $calls = [];
+        $fakeBuilder = new class($calls) {
+            private array $calls;
+            public function __construct(array &$calls) { $this->calls = &$calls; }
+            public function where(string $col, $val = null): self { $this->calls[] = ['where', $col, $val]; return $this; }
+            public function orWhere(string $col, $val = null): self { $this->calls[] = ['orWhere', $col, $val]; return $this; }
+            public function groupStart(): self { $this->calls[] = ['groupStart']; return $this; }
+            public function groupEnd(): self { $this->calls[] = ['groupEnd']; return $this; }
+        };
+
+        AbsBmnBastHelper::applyQrLocationFilter($fakeBuilder, [
+            'unit_kerja' => '13',
+            'lantai'     => '',
+            'ruang'      => '0',
+            'jenis'      => 'all',
+        ]);
+
+        $this->assertSame([
+            ['where', 'id_unit_kerja', 13],
+            ['groupStart'],
+            ['where', 'id_abs_ruang IS NULL', null],
+            ['orWhere', 'id_abs_ruang', 0],
+            ['orWhere', 'id_abs_ruang', ''],
+            ['groupEnd'],
+        ], $calls);
+
+        ob_start();
+        include APPPATH . 'Views' . DIRECTORY_SEPARATOR . 'abs' . DIRECTORY_SEPARATOR . 'pdf' . DIRECTORY_SEPARATOR . 'stiker-qr-empty.php';
+        $emptyHtml = (string) ob_get_clean();
+        $this->assertStringContainsString('Tidak Ada Data BMN untuk Dicetak', $emptyHtml);
+    }
 }

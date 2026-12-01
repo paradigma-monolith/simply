@@ -185,4 +185,36 @@ class AbsBmnBastHelper
             'tahun'   => date('Y', $ts),
         ];
     }
+
+    /**
+     * Terapkan filter lokasi & kategori ekspor QR pada model atau query builder abs_lokasi.
+     * Nilai '' / 'all' mengabaikan filter kolom; nilai '0' menyaring item belum terlokasi (NULL / 0 / '').
+     *
+     * @param object $target Model atau Query Builder CodeIgniter
+     */
+    public static function applyQrLocationFilter(object $target, array $filters): void
+    {
+        $map = [
+            'unit_kerja' => 'id_unit_kerja',
+            'lantai'     => 'id_abs_lantai',
+            'ruang'      => 'id_abs_ruang',
+            'jenis'      => 'id_abs_jenis',
+        ];
+
+        foreach ($map as $inputKey => $column) {
+            $raw = trim((string) ($filters[$inputKey] ?? ''));
+            if ($raw === '' || strtolower($raw) === 'all') {
+                continue;
+            }
+            if ($raw === '0') {
+                $target->groupStart()
+                    ->where($column . ' IS NULL')
+                    ->orWhere($column, 0)
+                    ->orWhere($column, '')
+                ->groupEnd();
+                continue;
+            }
+            $target->where($column, (int) $raw);
+        }
+    }
 }

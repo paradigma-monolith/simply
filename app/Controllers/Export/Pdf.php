@@ -1686,26 +1686,31 @@ class Pdf extends BaseController
   
   public function absGetQRCode()
   {
+    $kertas = (string) ($this->request->getVar('kertas') ?? 'A4');
+    $filters = [
+      'unit_kerja' => $this->request->getVar('unit_kerja'),
+      'lantai'     => $this->request->getVar('lantai'),
+      'ruang'      => $this->request->getVar('ruang'),
+      'jenis'      => $this->request->getVar('jenis'),
+    ];
+
+    \App\Libraries\AbsBmnBastHelper::applyQrLocationFilter($this->absLokasiModel, $filters);
+    $getBarang = $this->absLokasiModel->orderBy('id_abs_bangunan', 'ASC')->findAll();
+
+    if (empty($getBarang)) {
+      return $this->response
+        ->setStatusCode(200)
+        ->setContentType('text/html; charset=UTF-8')
+        ->setBody(view('abs/pdf/stiker-qr-empty', [
+          'filters' => $filters,
+        ]));
+    }
+
     $dompdf = new Dompdf();
-
     $data['img'] = generate_base64('dist/img/logo-kesehatan.png');
+    $data['kertas'] = $kertas;
+    $data['getBarang'] = $getBarang;
 
-    $kertas = $this->request->getVar("kertas");
-    $data['kertas']=$kertas;
-    $id_unit_kerja = $this->request->getVar("unit_kerja");
-    $id_abs_lantai = $this->request->getVar("lantai");
-    $id_abs_ruang = $this->request->getVar("ruang");
-    $id_abs_jenis = $this->request->getVar("jenis");
-
-    $this->absLokasiModel->where('id_unit_kerja', $id_unit_kerja);
-    $this->absLokasiModel->where('id_abs_lantai', $id_abs_lantai);
-    if($id_abs_ruang != '')
-        $this->absLokasiModel->where('id_abs_ruang', $id_abs_ruang);
-    if($id_abs_jenis != '')
-        $this->absLokasiModel->where('id_abs_jenis', $id_abs_jenis);
-    
-    $data['getBarang'] = $this->absLokasiModel->findAll();
-    
     if ($kertas == "1m") {
       $data['perBaris'] = 16;
     } else {
