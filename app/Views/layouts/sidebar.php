@@ -228,8 +228,8 @@ $activeMenu = $activeMenu ?? '';
       }
     }
     ?>
-    <li id="abs" class="nav-item <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'bangunan', 'lokasi', 'abs_rawat_dashboard', 'abs_rawat_pengajuan', 'abs_rawat_kendaraan', 'abs_rawat_pengaturan', 'abs_rawat_verifikasi']) ? "menu-open" : ""; ?>">
-      <a href="#" class="nav-link <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'bangunan', 'lokasi', 'abs_rawat_dashboard', 'abs_rawat_pengajuan', 'abs_rawat_kendaraan', 'abs_rawat_pengaturan', 'abs_rawat_verifikasi']) ? "active" : ""; ?>">
+    <li id="abs" class="nav-item <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'abs_bast', 'bangunan', 'lokasi', 'abs_rawat_dashboard', 'abs_rawat_pengajuan', 'abs_rawat_kendaraan', 'abs_rawat_pengaturan', 'abs_rawat_verifikasi']) ? "menu-open" : ""; ?>">
+      <a href="#" class="nav-link <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'abs_bast', 'bangunan', 'lokasi', 'abs_rawat_dashboard', 'abs_rawat_pengajuan', 'abs_rawat_kendaraan', 'abs_rawat_pengaturan', 'abs_rawat_verifikasi']) ? "active" : ""; ?>">
         <i class="nav-icon fa fa-boxes"></i>
         <p>
           ABS
@@ -242,8 +242,8 @@ $activeMenu = $activeMenu ?? '';
         </p>
       </a>
       <ul class="nav nav-treeview">
-        <li class="nav-item <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'bangunan', 'lokasi']) ? "menu-open" : ""; ?>">
-          <a href="#" class="nav-link <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'bangunan', 'lokasi']) ? "active" : ""; ?>">
+        <li class="nav-item <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'abs_bast', 'bangunan', 'lokasi']) ? "menu-open" : ""; ?>">
+          <a href="#" class="nav-link <?= in_array($activeMenu, ['abs_pengajuan', 'abs_gambar', 'managemen_qr_code', 'abs_verifikasi', 'abs_bast', 'bangunan', 'lokasi']) ? "active" : ""; ?>">
             <i class="far fa-circle nav-icon"></i>
             <p>
               ABS BMN
@@ -285,6 +285,12 @@ $activeMenu = $activeMenu ?? '';
               <a href="/abs/pengajuan" class="nav-link <?= in_array($activeMenu, ['abs_pengajuan']) ? "active" : ""; ?>">
                 <i class="far fa-dot-circle nav-icon"></i>
                 <p>Permintaan Pengajuan</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/abs/bast" class="nav-link <?= in_array($activeMenu, ['abs_bast']) ? "active" : ""; ?>">
+                <i class="far fa-dot-circle nav-icon"></i>
+                <p>BAST BMN</p>
               </a>
             </li>
           </ul>

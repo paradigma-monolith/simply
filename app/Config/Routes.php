@@ -741,6 +741,14 @@ $routes->post('/abs/validasiPengajuanPemeliharaan', 'Abs\Crud::validasiPengajuan
 
 $routes->post('/abs/konfirmasiDataInventaris', 'Abs\Ajax::konfirmasiDataInventaris');
 $routes->post('/abs/export_file_qr_code', 'Export\Pdf::absGetQRCode');
+$routes->get('/abs/export_belum_terdistribusi', 'Abs\Bast::exportBelumTerdistribusi');
+$routes->get('/abs/bast', 'Abs\Bast::index');
+$routes->get('/abs/bast/create', 'Abs\Bast::create');
+$routes->get('/abs/bast/search_bmn', 'Abs\Bast::searchBmn');
+$routes->post('/abs/bast/store', 'Abs\Bast::store');
+$routes->get('/abs/bast/detail/(:num)', 'Abs\Bast::detail/$1');
+$routes->get('/abs/bast/pdf/(:num)', 'Abs\Bast::pdf/$1');
+$routes->post('/abs/bast/delete/(:num)', 'Abs\Bast::delete/$1');
 
 $routes->get('/data_abs/(:any)', 'Abs\Data::data_abs/$1');
 $routes->post('/data_abs', 'Abs\Ajax::data_abs');

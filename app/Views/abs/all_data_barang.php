@@ -132,6 +132,11 @@ $totalRows = count($rows);
                      title="Lihat Detail Publik &amp; QR">
                     <i class="fas fa-eye"></i>
                   </a>
+                  <a href="/abs/bast/create?id_bmn=<?= $idBangunan; ?>"
+                     class="btn btn-xs btn-success abs-act-btn"
+                     title="Buat BAST untuk Barang Ini">
+                    <i class="fas fa-file-contract"></i>
+                  </a>
                   <a href="/abs/editDataBarang/<?= $idBangunan; ?>"
                      data-action="edit"
                      class="btn btn-xs btn-warning abs-act-btn link-action-abs-barang"

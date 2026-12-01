@@ -301,7 +301,13 @@ $defaultWilker  = $defaultWilker ?? null;
           <?php endforeach; ?>
         </div>
 
-        <div class="abs-inv-actions">
+        <div class="abs-inv-actions flex-wrap">
+          <a href="/abs/export_belum_terdistribusi" class="btn btn-outline-teal abs-inv-btn" style="border-color:#0d9488;color:#0f766e;" title="Export Excel BMN Belum Terdistribusi">
+            <i class="fas fa-file-excel"></i> Export Belum Terdistribusi
+          </a>
+          <a href="/abs/bast" class="btn btn-outline-primary abs-inv-btn" title="Buat &amp; Kelola Berita Acara Serah Terima (BAST) BMN">
+            <i class="fas fa-file-contract"></i> BAST BMN
+          </a>
           <a href="/abs/upload-file" target="_blank" class="btn btn-outline-success abs-inv-btn" title="Import Data Inventaris dari Excel">
             <i class="fas fa-file-import"></i> Import Excel
           </a>
