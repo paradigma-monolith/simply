@@ -749,6 +749,7 @@ $routes->get('/abs/bast/search_bmn', 'Abs\Bast::searchBmn');
 $routes->post('/abs/bast/store', 'Abs\Bast::store');
 $routes->get('/abs/bast/detail/(:num)', 'Abs\Bast::detail/$1');
 $routes->get('/abs/bast/pdf/(:num)', 'Abs\Bast::pdf/$1');
+$routes->get('/abs/bast/signatures/(:num)', 'Abs\Bast::signatures/$1');
 $routes->post('/abs/bast/save_signature/(:num)', 'Abs\Bast::saveSignature/$1');
 $routes->post('/abs/bast/delete/(:num)', 'Abs\Bast::delete/$1');
 

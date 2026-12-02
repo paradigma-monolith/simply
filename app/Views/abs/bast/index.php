@@ -112,13 +112,13 @@ $totalUndistributed = (int) ($totalUndistributed ?? 0);
             <thead class="thead-light">
               <tr class="text-center">
                 <th width="4%">No</th>
-                <th width="17%">Nomor BAST</th>
+                <th width="16%">Nomor BAST</th>
                 <th width="11%">Tanggal</th>
                 <th width="18%">Pihak Pertama &amp; Kedua</th>
-                <th width="18%">Jenis &amp; Contoh Barang</th>
-                <th width="15%">Wilker (Keterangan)</th>
+                <th width="17%">Jenis &amp; Contoh Barang</th>
+                <th width="14%">Wilker (Keterangan)</th>
                 <th width="6%">Item</th>
-                <th width="11%">Aksi</th>
+                <th width="14%">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -126,6 +126,9 @@ $totalUndistributed = (int) ($totalUndistributed ?? 0);
                 $bid = (int) $row['id_abs_bast'];
                 $cnt = (int) ($itemCounts[$bid] ?? 0);
                 $sample = $itemPreviewMap[$bid] ?? null;
+                $signedCount = (int) !empty($row['pihak_kedua_ttd'])
+                             + (int) !empty($row['pihak_pertama_ttd'])
+                             + (int) !empty($row['kepala_balai_ttd']);
               ?>
                 <tr>
                   <td class="text-center align-middle"><?= $no++; ?></td>
@@ -149,6 +152,9 @@ $totalUndistributed = (int) ($totalUndistributed ?? 0);
                   </td>
                   <td class="text-center align-middle text-nowrap">
                     <a href="/abs/bast/detail/<?= $bid; ?>" class="btn btn-xs btn-info" title="Lihat Detail &amp; Pratinjau"><i class="fas fa-eye"></i></a>
+                    <button type="button" class="btn btn-xs <?= $signedCount === 3 ? 'btn-outline-success' : 'btn-warning'; ?> btn-open-bast-sig" data-id="<?= $bid; ?>" title="Tanda Tangan Cursor (<?= $signedCount; ?>/3)">
+                      <i class="fas fa-pen-nib"></i> <span class="sig-count-text"><?= $signedCount; ?>/3</span>
+                    </button>
                     <a href="/abs/bast/pdf/<?= $bid; ?>" target="_blank" class="btn btn-xs btn-primary" title="Cetak PDF"><i class="fas fa-print"></i></a>
                     <a href="/abs/bast/pdf/<?= $bid; ?>?download=1" class="btn btn-xs btn-success" title="Download PDF"><i class="fas fa-download"></i></a>
                     <form action="/abs/bast/delete/<?= $bid; ?>" method="post" class="d-inline form-delete-bast">
@@ -202,6 +208,72 @@ $totalUndistributed = (int) ($totalUndistributed ?? 0);
   </div>
 </div>
 
+<!-- Modal Tanda Tangan Cursor BAST -->
+<div class="modal fade" id="modalIndexBastSignature" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-teal text-white py-2">
+        <h6 class="modal-title font-weight-bold mb-0">
+          <i class="fas fa-pen-nib mr-1"></i> Tanda Tangan Cursor BAST — <span id="indexSigBastNomor">-</span>
+        </h6>
+        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="btn-group btn-group-sm d-flex mb-3" role="group" id="indexSigRoleTabs">
+          <button type="button" class="btn btn-outline-teal flex-fill text-left bast-role-tab" data-role="pihak_kedua">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong>Pihak Kedua (Menerima)</strong>
+              <span class="badge badge-secondary sig-role-badge">Belum</span>
+            </div>
+            <div class="small text-truncate sig-role-nama">-</div>
+          </button>
+          <button type="button" class="btn btn-outline-teal flex-fill text-left bast-role-tab" data-role="pihak_pertama">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong>Pihak Pertama (Menyerahkan)</strong>
+              <span class="badge badge-secondary sig-role-badge">Belum</span>
+            </div>
+            <div class="small text-truncate sig-role-nama">-</div>
+          </button>
+          <button type="button" class="btn btn-outline-teal flex-fill text-left bast-role-tab" data-role="kepala_balai">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong>Mengetahui (Kepala Balai)</strong>
+              <span class="badge badge-secondary sig-role-badge">Belum</span>
+            </div>
+            <div class="small text-truncate sig-role-nama">-</div>
+          </button>
+        </div>
+
+        <div class="small text-muted mb-2">
+          Menandatangani sebagai <strong class="text-dark" id="indexSigActiveRoleLabel">-</strong>:
+          <strong class="text-teal" id="indexSigActiveSignerName">-</strong>
+        </div>
+
+        <canvas id="modalIndexSigCanvas" style="width:100%; height:210px; display:block; background:#fff; border:1px solid #cbd5e1; border-radius:8px; cursor:crosshair; touch-action:none;"></canvas>
+
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <small class="text-muted">Goreskan tanda tangan dengan mouse/cursor atau sentuhan.</small>
+          <button type="button" class="btn btn-xs btn-outline-secondary" id="btnIndexSigClear">
+            <i class="fas fa-eraser mr-1"></i> Ulangi
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between py-2">
+        <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnIndexSigDelete">
+          <i class="fas fa-trash mr-1"></i> Hapus TTD Pihak Ini
+        </button>
+        <div class="ml-auto d-flex" style="gap: 6px;">
+          <button type="button" class="btn btn-light border btn-sm" data-dismiss="modal">Tutup</button>
+          <button type="button" class="btn btn-teal bg-teal text-white btn-sm font-weight-bold" id="btnIndexSigSave">
+            <i class="fas fa-save mr-1"></i> Simpan Tanda Tangan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<?= $this->include('abs/bast/_signature_pad_script'); ?>
+
 <script>
   $(function() {
     if ($.fn.DataTable) {
@@ -217,6 +289,142 @@ $totalUndistributed = (int) ($totalUndistributed ?? 0);
         }
       });
     }
+
+    var activeBastId = 0;
+    var activeRole = 'pihak_kedua';
+    var activeSigners = {};
+    var indexSigCanvas = document.getElementById('modalIndexSigCanvas');
+    var indexSigPad = window.createBastSignaturePad(indexSigCanvas, { lineWidth: 2.4 });
+
+    function refreshSigTabs() {
+      var roles = ['pihak_kedua', 'pihak_pertama', 'kepala_balai'];
+      var signedTotal = 0;
+      roles.forEach(function(role) {
+        var info = activeSigners[role] || {};
+        var hasSig = Boolean(info.signature);
+        if (hasSig) signedTotal++;
+        var $tab = $('.bast-role-tab[data-role="' + role + '"]');
+        $tab.find('.sig-role-nama').text(info.nama || '-');
+        $tab.find('.sig-role-badge')
+          .toggleClass('badge-success', hasSig)
+          .toggleClass('badge-secondary', !hasSig)
+          .text(hasSig ? 'Sudah TTD' : 'Belum');
+        $tab.toggleClass('btn-teal bg-teal text-white', role === activeRole)
+          .toggleClass('btn-outline-secondary bg-white text-dark', role !== activeRole);
+      });
+
+      if (activeBastId > 0) {
+        var $rowBtn = $('.btn-open-bast-sig[data-id="' + activeBastId + '"]');
+        $rowBtn.find('.sig-count-text').text(signedTotal + '/3');
+        $rowBtn.attr('title', 'Tanda Tangan Cursor (' + signedTotal + '/3)');
+        $rowBtn.toggleClass('btn-outline-success', signedTotal === 3)
+          .toggleClass('btn-warning', signedTotal !== 3);
+      }
+    }
+
+    function selectRole(role) {
+      activeRole = role;
+      var info = activeSigners[role] || {};
+      var sig = info.signature || '';
+      $('#indexSigActiveRoleLabel').text(info.label || role);
+      $('#indexSigActiveSignerName').text(info.nama || '-');
+      $('#btnIndexSigDelete').toggleClass('d-none', sig === '');
+      refreshSigTabs();
+      indexSigPad.resize();
+      if (sig) {
+        indexSigPad.loadDataUrl(sig);
+      } else {
+        indexSigPad.clear();
+      }
+    }
+
+    $(document).on('click', '.btn-open-bast-sig', async function() {
+      var id = parseInt($(this).data('id'), 10) || 0;
+      if (!id) return;
+      activeBastId = id;
+      try {
+        var res = await fetch('/abs/bast/signatures/' + id, {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        var json = await res.json();
+        if (!res.ok || !json.success) {
+          Swal.fire('Gagal', (json && json.message) || 'Gagal memuat data tanda tangan.', 'error');
+          return;
+        }
+        activeSigners = json.signers || {};
+        $('#indexSigBastNomor').text(json.nomor_bast || '-');
+        var firstUnsigned = ['pihak_kedua', 'pihak_pertama', 'kepala_balai'].find(function(r) {
+          return !(activeSigners[r] && activeSigners[r].signature);
+        }) || 'pihak_kedua';
+        activeRole = firstUnsigned;
+        refreshSigTabs();
+        $('#modalIndexBastSignature').modal('show');
+      } catch (err) {
+        Swal.fire('Error', 'Terjadi kesalahan koneksi saat memuat data tanda tangan.', 'error');
+      }
+    });
+
+    $('#modalIndexBastSignature').on('shown.bs.modal', function() {
+      selectRole(activeRole);
+    });
+
+    $(document).on('click', '.bast-role-tab', function() {
+      selectRole($(this).data('role'));
+    });
+
+    $('#btnIndexSigClear').on('click', function() {
+      indexSigPad.clear();
+    });
+
+    async function saveIndexSignature(sigValue) {
+      if (!activeBastId || !activeRole) return;
+      var $save = $('#btnIndexSigSave');
+      var $del = $('#btnIndexSigDelete');
+      $save.prop('disabled', true);
+      $del.prop('disabled', true);
+      try {
+        var fd = new FormData();
+        fd.append('role', activeRole);
+        fd.append('signature', sigValue);
+        var res = await fetch('/abs/bast/save_signature/' + activeBastId, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: fd
+        });
+        var json = await res.json();
+        if (res.ok && json.success) {
+          if (!activeSigners[activeRole]) activeSigners[activeRole] = {};
+          activeSigners[activeRole].signature = json.signature || '';
+          selectRole(activeRole);
+          Swal.fire({
+            icon: 'success',
+            title: 'Tersimpan',
+            text: json.message,
+            timer: 1300,
+            showConfirmButton: false
+          });
+        } else {
+          Swal.fire('Gagal', (json && json.message) || 'Gagal menyimpan tanda tangan.', 'error');
+        }
+      } catch (err) {
+        Swal.fire('Error', 'Terjadi kesalahan koneksi saat menyimpan tanda tangan.', 'error');
+      } finally {
+        $save.prop('disabled', false);
+        $del.prop('disabled', false);
+      }
+    }
+
+    $('#btnIndexSigSave').on('click', function() {
+      if (indexSigPad.isEmpty()) {
+        Swal.fire('Kosong', 'Silakan goreskan tanda tangan terlebih dahulu atau gunakan tombol Hapus TTD.', 'warning');
+        return;
+      }
+      saveIndexSignature(indexSigPad.toDataURL());
+    });
+
+    $('#btnIndexSigDelete').on('click', function() {
+      saveIndexSignature('');
+    });
 
     $(document).on('submit', '.form-delete-bast', function(e) {
       e.preventDefault();

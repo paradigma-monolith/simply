@@ -369,10 +369,6 @@ class Bast extends BaseController
         $nomorUrut = (int) ($maxRow['max_urut'] ?? 0) + 1;
         $nomorBast = AbsBmnBastHelper::formatNomorBast($nomorUrut, $bulan, $tahun);
 
-        $ttdPihak1 = AbsBmnBastHelper::sanitizeSignatureDataUri((string) ($this->request->getPost('pihak_pertama_ttd') ?? ''));
-        $ttdPihak2 = AbsBmnBastHelper::sanitizeSignatureDataUri((string) ($this->request->getPost('pihak_kedua_ttd') ?? ''));
-        $ttdKepala = AbsBmnBastHelper::sanitizeSignatureDataUri((string) ($this->request->getPost('kepala_balai_ttd') ?? ''));
-
         $idBast = (int) $this->bastModel->insert([
             'nomor_urut'               => $nomorUrut,
             'bulan'                    => $bulan,
@@ -383,17 +379,14 @@ class Bast extends BaseController
             'pihak_pertama_nama'       => (string) $pihak1['nama'],
             'pihak_pertama_nip'        => (string) ($pihak1['nip'] ?? ''),
             'pihak_pertama_jabatan'    => (string) ($pihak1['jabatan'] ?? '-'),
-            'pihak_pertama_ttd'        => $ttdPihak1 !== '' ? $ttdPihak1 : null,
             'id_pegawai_pihak_kedua'   => $idPihak2,
             'pihak_kedua_nama'         => (string) $pihak2['nama'],
             'pihak_kedua_nip'          => (string) ($pihak2['nip'] ?? ''),
             'pihak_kedua_jabatan'      => (string) ($pihak2['jabatan'] ?? '-'),
-            'pihak_kedua_ttd'          => $ttdPihak2 !== '' ? $ttdPihak2 : null,
             'id_pegawai_kepala_balai'  => $idKepala,
             'kepala_balai_nama'        => (string) $kepala['nama'],
             'kepala_balai_nip'         => (string) ($kepala['nip'] ?? ''),
             'kepala_balai_jabatan'     => (string) ($kepala['jabatan'] ?? 'Kepala Balai Kekarantinaan Kesehatan Kelas I Bandung'),
-            'kepala_balai_ttd'         => $ttdKepala !== '' ? $ttdKepala : null,
             'jenis_barang'             => $jenisBarang,
             'id_unit_kerja'            => $idUnitKerja,
             'wilker_nama'              => $wilkerNama,
@@ -565,6 +558,46 @@ class Bast extends BaseController
             ->setHeader('Content-Disposition', $disposition . '; filename="BAST_' . $safeNo . '.pdf"')
             ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
             ->setBody((string) $dompdf->output());
+    }
+
+    /**
+     * Ambil data tanda tangan ketiga pihak untuk modal TTD di halaman daftar BAST.
+     */
+    public function signatures($id)
+    {
+        $bast = $this->bastModel->find((int) $id);
+        if (!$bast) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'success' => false,
+                'message' => 'Data BAST tidak ditemukan.',
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'success'     => true,
+            'id_abs_bast' => (int) $bast['id_abs_bast'],
+            'nomor_bast'  => (string) ($bast['nomor_bast'] ?? ''),
+            'signers'     => [
+                'pihak_kedua' => [
+                    'role'      => 'pihak_kedua',
+                    'label'     => 'Pihak Kedua (Yang Menerima)',
+                    'nama'      => (string) ($bast['pihak_kedua_nama'] ?? '-'),
+                    'signature' => (string) ($bast['pihak_kedua_ttd'] ?? ''),
+                ],
+                'pihak_pertama' => [
+                    'role'      => 'pihak_pertama',
+                    'label'     => 'Pihak Pertama (Yang Menyerahkan)',
+                    'nama'      => (string) ($bast['pihak_pertama_nama'] ?? '-'),
+                    'signature' => (string) ($bast['pihak_pertama_ttd'] ?? ''),
+                ],
+                'kepala_balai' => [
+                    'role'      => 'kepala_balai',
+                    'label'     => 'Mengetahui (Kepala Balai)',
+                    'nama'      => (string) ($bast['kepala_balai_nama'] ?? '-'),
+                    'signature' => (string) ($bast['kepala_balai_ttd'] ?? ''),
+                ],
+            ],
+        ]);
     }
 
     /**
