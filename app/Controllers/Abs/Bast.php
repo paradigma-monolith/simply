@@ -530,6 +530,18 @@ class Bast extends BaseController
         $options->set('isRemoteEnabled', true);
         $options->set('isHtml5ParserEnabled', true);
         $options->set('defaultFont', 'Times New Roman');
+        $chrootDirs = array_values(array_filter([
+            realpath(ROOTPATH),
+            realpath(FCPATH),
+            realpath(WRITEPATH),
+        ]));
+        if (!empty($chrootDirs)) {
+            $options->set('chroot', $chrootDirs);
+        }
+        $cacheDir = WRITEPATH . 'cache';
+        if (is_dir($cacheDir) && is_writable($cacheDir)) {
+            $options->set('tempDir', $cacheDir);
+        }
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);
@@ -538,8 +550,14 @@ class Bast extends BaseController
 
         $safeNo = preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $bast['nomor_bast']);
         $attachment = ((string) ($this->request->getGet('download') ?? '0')) === '1';
+        $disposition = $attachment ? 'attachment' : 'inline';
 
-        $dompdf->stream('BAST_' . $safeNo . '.pdf', ['Attachment' => $attachment]);
+        return $this->response
+            ->setStatusCode(200)
+            ->setContentType('application/pdf')
+            ->setHeader('Content-Disposition', $disposition . '; filename="BAST_' . $safeNo . '.pdf"')
+            ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
+            ->setBody((string) $dompdf->output());
     }
 
     public function delete($id)

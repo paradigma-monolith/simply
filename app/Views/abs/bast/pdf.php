@@ -5,27 +5,28 @@
   <title>BAST <?= esc($bast['nomor_bast'] ?? ''); ?></title>
   <style>
     @page {
-      margin: 14mm 18mm 14mm 18mm;
+      margin: 10mm 16mm 10mm 16mm;
     }
     body {
       font-family: 'Times New Roman', Times, serif;
-      font-size: 11pt;
-      line-height: 1.45;
+      font-size: 10.5pt;
+      line-height: 1.38;
       color: #000000;
       margin: 0;
       padding: 0;
     }
     .kop-surat {
       width: 100%;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .kop-surat img {
       width: 100%;
       height: auto;
+      display: block;
     }
     .title-block {
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .title-main {
       font-size: 12.5pt;
@@ -38,13 +39,13 @@
       margin-top: 2px;
     }
     p {
-      margin: 0 0 8px 0;
-      text-align: justify;
+      margin: 0 0 6px 0;
+      text-align: left;
     }
     .party-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 4px 0 6px 18px;
+      margin: 3px 0 5px 16px;
     }
     .party-table td {
       padding: 1.5px 2px;
@@ -53,29 +54,29 @@
     .items-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 8px 0 12px 0;
+      margin: 6px 0 10px 0;
       font-size: 10pt;
     }
     .items-table th,
     .items-table td {
       border: 1px solid #000000;
-      padding: 5px 6px;
+      padding: 5px 7px;
       vertical-align: middle;
     }
     .items-table th {
-      background-color: #f2f4f7;
+      background-color: #f1f5f9;
       text-align: center;
       font-weight: bold;
     }
     .sig-table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 18px;
+      margin-top: 14px;
       text-align: center;
       page-break-inside: avoid;
     }
     .sig-space {
-      height: 62px;
+      height: 52px;
     }
     .text-center {
       text-align: center;
@@ -100,7 +101,7 @@
 
   <table class="party-table">
     <tr>
-      <td width="90">Nama</td>
+      <td width="95">Nama</td>
       <td width="14">:</td>
       <td><strong><?= esc($bast['pihak_pertama_nama'] ?? '-'); ?></strong></td>
     </tr>
@@ -115,11 +116,11 @@
       <td><?= esc($bast['pihak_pertama_jabatan'] ?: '-'); ?></td>
     </tr>
   </table>
-  <p>untuk selanjutnya disebut Pihak Pertama ;</p>
+  <p>untuk selanjutnya disebut <strong>Pihak Pertama</strong> ;</p>
 
   <table class="party-table">
     <tr>
-      <td width="90">Nama</td>
+      <td width="95">Nama</td>
       <td width="14">:</td>
       <td><strong><?= esc($bast['pihak_kedua_nama'] ?? '-'); ?></strong></td>
     </tr>
@@ -134,20 +135,20 @@
       <td><?= esc($bast['pihak_kedua_jabatan'] ?: '-'); ?></td>
     </tr>
   </table>
-  <p>untuk selanjutnya disebut Pihak Kedua ;</p>
+  <p style="margin-bottom: 10px;">untuk selanjutnya disebut <strong>Pihak Kedua</strong> ;</p>
 
   <p>
-    Dengan ini menerangkan bahwa PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA berupa <strong><?= esc($bast['jenis_barang'] ?? '-'); ?></strong> dengan rincian sebagaimana terlampir :
+    Dengan ini menerangkan bahwa <strong>PIHAK PERTAMA</strong> menyerahkan kepada <strong>PIHAK KEDUA</strong> berupa <strong><?= esc($bast['jenis_barang'] ?? '-'); ?></strong> dengan rincian sebagaimana terlampir :
   </p>
 
   <table class="items-table">
     <thead>
       <tr>
-        <th width="6%">No</th>
-        <th width="18%">Kode Barang</th>
-        <th width="30%">Nama Barang / Type / Merk</th>
-        <th width="26%">No. Register / NUP</th>
-        <th width="20%">Keterangan</th>
+        <th width="5%">No</th>
+        <th width="15%">Kode Barang</th>
+        <th width="28%">Nama Barang / Type / Merk</th>
+        <th width="34%">No. Register / NUP</th>
+        <th width="18%">Keterangan</th>
       </tr>
     </thead>
     <tbody>
@@ -162,15 +163,15 @@
           <td class="text-center"><?= $no++; ?></td>
           <td class="text-center"><?= esc($it['kode_barang'] ?? '-'); ?></td>
           <td><?= esc($namaMerk); ?></td>
-          <td style="word-break: break-all;"><?= esc($regNup); ?></td>
+          <td style="overflow-wrap: break-word;"><?= esc($regNup); ?></td>
           <td class="text-center"><?= esc($it['keterangan'] ?: ($bast['wilker_nama'] ?? '-')); ?></td>
         </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
 
-  <p>PIHAK PERTAMA menyerahkan kepada PIHAK KEDUA dalam kondisi baik dan lengkap.</p>
-  <p>Demikian Berita Acara Serah Terima ini dibuat untuk dapat dilaksanakan dengan penuh tanggung jawab.</p>
+  <p><strong>PIHAK PERTAMA</strong> menyerahkan kepada <strong>PIHAK KEDUA</strong> dalam kondisi baik dan lengkap.</p>
+  <p style="margin-bottom: 12px;">Demikian Berita Acara Serah Terima ini dibuat untuk dapat dilaksanakan dengan penuh tanggung jawab.</p>
 
   <table class="sig-table">
     <tr>
@@ -190,7 +191,7 @@
       </td>
     </tr>
     <tr>
-      <td colspan="2" style="padding-top: 22px;">
+      <td colspan="2" style="padding-top: 14px;">
         Mengetahui,<br>
         Kepala Balai Kekarantinaan Kesehatan Kelas I Bandung
         <div class="sig-space"></div>

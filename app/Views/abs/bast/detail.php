@@ -121,11 +121,11 @@ $idBast = (int) ($bast['id_abs_bast'] ?? 0);
       <table class="table bast-table-items mb-3" style="width: 100%;">
         <thead>
           <tr>
-            <th width="6%">No</th>
-            <th width="18%">Kode Barang</th>
-            <th width="30%">Nama Barang / Type / Merk</th>
-            <th width="26%">No. Register / NUP</th>
-            <th width="20%">Keterangan</th>
+            <th width="5%">No</th>
+            <th width="15%">Kode Barang</th>
+            <th width="28%">Nama Barang / Type / Merk</th>
+            <th width="34%">No. Register / NUP</th>
+            <th width="18%">Keterangan</th>
           </tr>
         </thead>
         <tbody>
@@ -140,7 +140,7 @@ $idBast = (int) ($bast['id_abs_bast'] ?? 0);
               <td class="text-center"><?= $no++; ?></td>
               <td class="text-center"><?= esc($it['kode_barang'] ?? '-'); ?></td>
               <td><?= esc($namaMerk); ?></td>
-              <td style="word-break: break-all;"><?= esc($regNup); ?></td>
+              <td style="overflow-wrap: break-word;"><?= esc($regNup); ?></td>
               <td class="text-center"><?= esc($it['keterangan'] ?: ($bast['wilker_nama'] ?? '-')); ?></td>
             </tr>
           <?php endforeach; ?>
