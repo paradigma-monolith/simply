@@ -44,11 +44,38 @@ final class AbsBmnBastHelperTest extends TestCase
         $this->assertSame('ABS-BMN/001/12/2026', AbsBmnBastHelper::formatNomorBast(1, 12, 2026));
         $this->assertSame('ABS-BMN/042/03/2026', AbsBmnBastHelper::formatNomorBast(42, 3, 2026));
 
-        $narasi = AbsBmnBastHelper::buildTanggalNarasi('2026-12-01');
-        $this->assertSame('Selasa', $narasi['hari']);
-        $this->assertSame('01', $narasi['tanggal']);
+        $this->assertSame('dua', AbsBmnBastHelper::angkaTerbilang(2));
+        $this->assertSame('sebelas', AbsBmnBastHelper::angkaTerbilang(11));
+        $this->assertSame('dua puluh satu', AbsBmnBastHelper::angkaTerbilang(21));
+        $this->assertSame('dua ribu dua puluh enam', AbsBmnBastHelper::angkaTerbilang(2026));
+
+        $narasi = AbsBmnBastHelper::buildTanggalNarasi('2026-12-02');
+        $this->assertSame('Rabu', $narasi['hari']);
+        $this->assertSame('dua', $narasi['tanggal']);
         $this->assertSame('Desember', $narasi['bulan']);
-        $this->assertSame('2026', $narasi['tahun']);
+        $this->assertSame('dua ribu dua puluh enam', $narasi['tahun']);
+
+        $narasiSatu = AbsBmnBastHelper::buildTanggalNarasi('2026-12-01');
+        $this->assertSame('Selasa', $narasiSatu['hari']);
+        $this->assertSame('satu', $narasiSatu['tanggal']);
+        $this->assertSame('Desember', $narasiSatu['bulan']);
+        $this->assertSame('dua ribu dua puluh enam', $narasiSatu['tahun']);
+    }
+
+    public function testFormatNoRegisterBastUsesSatkerPrefixAndTahunPerolehan(): void
+    {
+        $this->assertSame('024.05.0200.415712.000.KD 2017', AbsBmnBastHelper::formatNoRegisterBast('2017', 'E12E7085AEC50B14E0531161F20A1E24'));
+        $this->assertSame('024.05.0200.415712.000.KD 2024', AbsBmnBastHelper::formatNoRegisterBast('', '024.05.0200.415712.000.KD 2024'));
+        $this->assertSame('024.05.0200.415712.000.KD', AbsBmnBastHelper::formatNoRegisterBast('', 'E12E7085AEC50B14E0531161F20A1E24'));
+
+        $parsed = AbsBmnBastHelper::parseDataBarang(serialize([
+            'Kode Barang'       => '3030212025',
+            'Nama Barang'       => 'Mesin Pompa Air PMK',
+            'Kode Register'     => 'E12E7085AEC50B14E0531161F20A1E24',
+            'Tanggal Perolehan' => '7/3/2017',
+        ]));
+        $this->assertSame('2017', $parsed['tahun_perolehan']);
+        $this->assertSame('024.05.0200.415712.000.KD 2017', $parsed['no_register_bast']);
     }
 
     public function testExtractTahunPerolehanSupportsAllBmnDateFormats(): void

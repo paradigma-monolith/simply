@@ -4,6 +4,8 @@ namespace App\Libraries;
 
 class AbsBmnBastHelper
 {
+    public const NO_REGISTER_PREFIX = '024.05.0200.415712.000.KD';
+
     public const HARI_MAP = [
         0 => 'Minggu',
         1 => 'Senin',
@@ -82,20 +84,22 @@ class AbsBmnBastHelper
             }
         }
         $tahunPerolehan = self::extractTahunPerolehan($normalized);
+        $noRegisterBast = self::formatNoRegisterBast($tahunPerolehan, $noRegister);
 
         return [
-            'kode_barang'     => $kodeBarang,
-            'nama_barang'     => $namaBarang,
-            'merk'            => $merk,
-            'tipe'            => $tipe,
-            'merk_tipe'       => $merkTipe,
-            'nup'             => $nup,
-            'no_register'     => $noRegister,
-            'jenis_bmn'       => $jenisBmn,
-            'kondisi'         => $kondisi,
-            'tgl_perolehan'   => $tglPerolehan,
-            'tahun_perolehan' => $tahunPerolehan,
-            'nilai_perolehan' => $nilaiPerolehan,
+            'kode_barang'      => $kodeBarang,
+            'nama_barang'      => $namaBarang,
+            'merk'             => $merk,
+            'tipe'             => $tipe,
+            'merk_tipe'        => $merkTipe,
+            'nup'              => $nup,
+            'no_register'      => $noRegister,
+            'no_register_bast' => $noRegisterBast,
+            'jenis_bmn'        => $jenisBmn,
+            'kondisi'          => $kondisi,
+            'tgl_perolehan'    => $tglPerolehan,
+            'tahun_perolehan'  => $tahunPerolehan,
+            'nilai_perolehan'  => $nilaiPerolehan,
         ];
     }
 
@@ -164,7 +168,72 @@ class AbsBmnBastHelper
     }
 
     /**
-     * Pecah tanggal YYYY-MM-DD menjadi bagian narasi BAST Bahasa Indonesia.
+     * Format No. Register otomatis untuk BAST: 024.05.0200.415712.000.KD {tahun_perolehan}.
+     */
+    public static function formatNoRegisterBast(string $tahunPerolehan = '', string $existingNoRegister = ''): string
+    {
+        $tahun = trim($tahunPerolehan);
+        if ($tahun !== '') {
+            return self::NO_REGISTER_PREFIX . ' ' . $tahun;
+        }
+
+        $existing = trim($existingNoRegister);
+        if ($existing !== '' && strpos($existing, self::NO_REGISTER_PREFIX) === 0) {
+            return $existing;
+        }
+
+        return self::NO_REGISTER_PREFIX;
+    }
+
+    /**
+     * Konversi bilangan bulat menjadi kata terbilang Bahasa Indonesia huruf kecil.
+     */
+    public static function angkaTerbilang(int $angka): string
+    {
+        if ($angka < 0) {
+            return 'minus ' . self::angkaTerbilang(abs($angka));
+        }
+
+        $satuan = [
+            '', 'satu', 'dua', 'tiga', 'empat', 'lima',
+            'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas',
+        ];
+
+        if ($angka === 0) {
+            return 'nol';
+        }
+        if ($angka < 12) {
+            return $satuan[$angka];
+        }
+        if ($angka < 20) {
+            return $satuan[$angka - 10] . ' belas';
+        }
+        if ($angka < 100) {
+            $sisa = $angka % 10;
+            return $satuan[intdiv($angka, 10)] . ' puluh' . ($sisa > 0 ? ' ' . self::angkaTerbilang($sisa) : '');
+        }
+        if ($angka < 200) {
+            $sisa = $angka % 100;
+            return 'seratus' . ($sisa > 0 ? ' ' . self::angkaTerbilang($sisa) : '');
+        }
+        if ($angka < 1000) {
+            $sisa = $angka % 100;
+            return self::angkaTerbilang(intdiv($angka, 100)) . ' ratus' . ($sisa > 0 ? ' ' . self::angkaTerbilang($sisa) : '');
+        }
+        if ($angka < 2000) {
+            $sisa = $angka % 1000;
+            return 'seribu' . ($sisa > 0 ? ' ' . self::angkaTerbilang($sisa) : '');
+        }
+        if ($angka < 1000000) {
+            $sisa = $angka % 1000;
+            return self::angkaTerbilang(intdiv($angka, 1000)) . ' ribu' . ($sisa > 0 ? ' ' . self::angkaTerbilang($sisa) : '');
+        }
+
+        return (string) $angka;
+    }
+
+    /**
+     * Pecah tanggal YYYY-MM-DD menjadi bagian narasi BAST Bahasa Indonesia (angka tanggal & tahun terbilang).
      *
      * @return array{hari: string, tanggal: string, bulan: string, tahun: string}
      */
@@ -176,13 +245,15 @@ class AbsBmnBastHelper
         }
 
         $w = (int) date('w', $ts);
+        $d = (int) date('j', $ts);
         $m = (int) date('n', $ts);
+        $y = (int) date('Y', $ts);
 
         return [
             'hari'    => self::HARI_MAP[$w] ?? 'Senin',
-            'tanggal' => date('d', $ts),
+            'tanggal' => self::angkaTerbilang($d),
             'bulan'   => self::BULAN_MAP[$m] ?? 'Januari',
-            'tahun'   => date('Y', $ts),
+            'tahun'   => self::angkaTerbilang($y),
         ];
     }
 

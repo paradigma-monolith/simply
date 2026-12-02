@@ -86,7 +86,7 @@ foreach ($pegawaiList as $p) {
             </div>
             <div class="col-md-5">
               <label class="font-weight-bold small">Narasi Hari, Tanggal, Bulan, Tahun</label>
-              <div class="form-control form-control-sm bg-light text-dark" id="previewTanggalNarasi">-</div>
+              <div class="form-control form-control-sm bg-light text-dark" id="previewTanggalNarasi" style="height: auto; min-height: calc(1.8125rem + 2px);">-</div>
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ foreach ($pegawaiList as $p) {
         <div class="card-body">
           <div class="p-3 rounded border bg-light mb-3">
             <div class="row align-items-end">
-              <div class="col-md-5 mb-2">
+              <div class="col-md-4 mb-2">
                 <label class="font-weight-bold small">Kode Barang (Cari &amp; Klik untuk Mengisi Nama Otomatis)</label>
                 <select id="bmnSearchSelect" class="form-control form-control-sm" style="width:100%;">
                   <option value="">-- Ketik Kode Barang / Nama Barang / NUP / Register --</option>
@@ -215,7 +215,7 @@ foreach ($pegawaiList as $p) {
                 <label class="font-weight-bold small">Nama Barang / Type / Merk</label>
                 <input type="text" id="pickerNamaBarang" class="form-control form-control-sm bg-white" placeholder="Otomatis muncul..." readonly>
               </div>
-              <div class="col-md-2 mb-2">
+              <div class="col-md-3 mb-2">
                 <label class="font-weight-bold small">No. Register / NUP</label>
                 <input type="text" id="pickerRegNup" class="form-control form-control-sm bg-white" placeholder="Otomatis..." readonly>
               </div>
@@ -307,17 +307,50 @@ foreach ($pegawaiList as $p) {
     $('#id_pegawai_kepala_balai').on('change', function() { updatePegawaiPreview(this, '#previewKepala'); });
     updatePegawaiPreview('#id_pegawai_kepala_balai', '#previewKepala');
 
+    function angkaTerbilang(angka) {
+      var n = parseInt(angka, 10);
+      if (isNaN(n)) return '';
+      if (n < 0) return 'minus ' + angkaTerbilang(Math.abs(n));
+      var satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+      if (n === 0) return 'nol';
+      if (n < 12) return satuan[n];
+      if (n < 20) return satuan[n - 10] + ' belas';
+      if (n < 100) {
+        var sisa = n % 10;
+        return satuan[Math.floor(n / 10)] + ' puluh' + (sisa > 0 ? ' ' + angkaTerbilang(sisa) : '');
+      }
+      if (n < 200) {
+        var sisaRatus = n % 100;
+        return 'seratus' + (sisaRatus > 0 ? ' ' + angkaTerbilang(sisaRatus) : '');
+      }
+      if (n < 1000) {
+        var sisaRatus2 = n % 100;
+        return angkaTerbilang(Math.floor(n / 100)) + ' ratus' + (sisaRatus2 > 0 ? ' ' + angkaTerbilang(sisaRatus2) : '');
+      }
+      if (n < 2000) {
+        var sisaRibu = n % 1000;
+        return 'seribu' + (sisaRibu > 0 ? ' ' + angkaTerbilang(sisaRibu) : '');
+      }
+      if (n < 1000000) {
+        var sisaRibu2 = n % 1000;
+        return angkaTerbilang(Math.floor(n / 1000)) + ' ribu' + (sisaRibu2 > 0 ? ' ' + angkaTerbilang(sisaRibu2) : '');
+      }
+      return String(n);
+    }
+
     function updateTanggalNarasi() {
       var val = $('#tanggal_bast').val();
       if (!val) return;
       var parts = val.split('-');
       if (parts.length !== 3) return;
-      var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-      var hari = HARI_ID[dt.getDay()] || 'Senin';
+      var tahunNum = parseInt(parts[0], 10);
       var bulanNum = parseInt(parts[1], 10);
+      var tanggalNum = parseInt(parts[2], 10);
+      var dt = new Date(tahunNum, bulanNum - 1, tanggalNum);
+      var hari = HARI_ID[dt.getDay()] || 'Senin';
       var bulanNama = BULAN_ID[bulanNum] || '';
       $('#previewTanggalNarasi').text(
-        'Hari ' + hari + ', tanggal ' + parts[2] + ' bulan ' + bulanNama + ' tahun ' + parts[0]
+        'Hari ' + hari + ', tanggal ' + angkaTerbilang(tanggalNum) + ' bulan ' + bulanNama + ' tahun ' + angkaTerbilang(tahunNum)
       );
       var urutPad = String(NEXT_URUT).padStart(3, '0');
       var noBast = 'ABS-BMN/' + urutPad + '/' + parts[1] + '/' + parts[0];

@@ -145,7 +145,7 @@ class Bast extends BaseController
                     'kode_barang'     => $parsed['kode_barang'],
                     'nama_barang'     => $parsed['nama_barang'],
                     'merk_tipe'       => $parsed['merk_tipe'],
-                    'no_register'     => $parsed['no_register'],
+                    'no_register'     => $parsed['no_register_bast'],
                     'nup'             => $parsed['nup'],
                     'jenis_bmn'       => (string) ($loc['jenis'] ?: $parsed['jenis_bmn']),
                 ];
@@ -240,7 +240,7 @@ class Bast extends BaseController
                 'kode_barang'     => $kode,
                 'nama_barang'     => $nama,
                 'merk_tipe'       => $merkTipe,
-                'no_register'     => $parsed['no_register'],
+                'no_register'     => $parsed['no_register_bast'],
                 'nup'             => $nup,
                 'jenis_bmn'       => trim((string) ($row['jenis'] ?: $parsed['jenis_bmn'])),
                 'id_abs_jenis'    => (int) ($row['id_abs_jenis'] ?? 0),
@@ -408,7 +408,7 @@ class Bast extends BaseController
             $kodeFinal = $it['kode_barang'] !== '' ? $it['kode_barang'] : $parsed['kode_barang'];
             $namaFinal = $it['nama_barang'] !== '' ? $it['nama_barang'] : $parsed['nama_barang'];
             $merkFinal = $it['merk_tipe'] !== '' ? $it['merk_tipe'] : $parsed['merk_tipe'];
-            $regFinal  = $it['no_register'] !== '' ? $it['no_register'] : $parsed['no_register'];
+            $regFinal  = $it['no_register'] !== '' ? $it['no_register'] : $parsed['no_register_bast'];
             $nupFinal  = $it['nup'] !== '' ? $it['nup'] : $parsed['nup'];
 
             $this->bastItemModel->insert([
