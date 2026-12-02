@@ -77,6 +77,15 @@
     }
     .sig-space {
       height: 52px;
+      line-height: 52px;
+      text-align: center;
+    }
+    .sig-img {
+      max-height: 48px;
+      max-width: 155px;
+      width: auto;
+      height: auto;
+      vertical-align: middle;
     }
     .text-center {
       text-align: center;
@@ -178,14 +187,22 @@
       <td width="50%" style="vertical-align: top;">
         Yang Menerima,<br>
         <strong>PIHAK KEDUA</strong>
-        <div class="sig-space"></div>
+        <div class="sig-space">
+          <?php if (!empty($bast['pihak_kedua_ttd'])) : ?>
+            <img src="<?= esc($bast['pihak_kedua_ttd'], 'attr'); ?>" alt="TTD Pihak Kedua" class="sig-img">
+          <?php endif; ?>
+        </div>
         <strong><u><?= esc($bast['pihak_kedua_nama'] ?? '-'); ?></u></strong><br>
         NIP. <?= esc($bast['pihak_kedua_nip'] ?: '-'); ?>
       </td>
       <td width="50%" style="vertical-align: top;">
         Yang Menyerahkan,<br>
         <strong>PIHAK PERTAMA</strong>
-        <div class="sig-space"></div>
+        <div class="sig-space">
+          <?php if (!empty($bast['pihak_pertama_ttd'])) : ?>
+            <img src="<?= esc($bast['pihak_pertama_ttd'], 'attr'); ?>" alt="TTD Pihak Pertama" class="sig-img">
+          <?php endif; ?>
+        </div>
         <strong><u><?= esc($bast['pihak_pertama_nama'] ?? '-'); ?></u></strong><br>
         NIP. <?= esc($bast['pihak_pertama_nip'] ?: '-'); ?>
       </td>
@@ -194,7 +211,11 @@
       <td colspan="2" style="padding-top: 14px;">
         Mengetahui,<br>
         Kepala Balai Kekarantinaan Kesehatan Kelas I Bandung
-        <div class="sig-space"></div>
+        <div class="sig-space">
+          <?php if (!empty($bast['kepala_balai_ttd'])) : ?>
+            <img src="<?= esc($bast['kepala_balai_ttd'], 'attr'); ?>" alt="TTD Kepala Balai" class="sig-img">
+          <?php endif; ?>
+        </div>
         <strong><u><?= esc($bast['kepala_balai_nama'] ?? '-'); ?></u></strong><br>
         NIP. <?= esc($bast['kepala_balai_nip'] ?: '-'); ?>
       </td>

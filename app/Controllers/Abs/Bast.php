@@ -369,6 +369,10 @@ class Bast extends BaseController
         $nomorUrut = (int) ($maxRow['max_urut'] ?? 0) + 1;
         $nomorBast = AbsBmnBastHelper::formatNomorBast($nomorUrut, $bulan, $tahun);
 
+        $ttdPihak1 = AbsBmnBastHelper::sanitizeSignatureDataUri((string) ($this->request->getPost('pihak_pertama_ttd') ?? ''));
+        $ttdPihak2 = AbsBmnBastHelper::sanitizeSignatureDataUri((string) ($this->request->getPost('pihak_kedua_ttd') ?? ''));
+        $ttdKepala = AbsBmnBastHelper::sanitizeSignatureDataUri((string) ($this->request->getPost('kepala_balai_ttd') ?? ''));
+
         $idBast = (int) $this->bastModel->insert([
             'nomor_urut'               => $nomorUrut,
             'bulan'                    => $bulan,
@@ -379,14 +383,17 @@ class Bast extends BaseController
             'pihak_pertama_nama'       => (string) $pihak1['nama'],
             'pihak_pertama_nip'        => (string) ($pihak1['nip'] ?? ''),
             'pihak_pertama_jabatan'    => (string) ($pihak1['jabatan'] ?? '-'),
+            'pihak_pertama_ttd'        => $ttdPihak1 !== '' ? $ttdPihak1 : null,
             'id_pegawai_pihak_kedua'   => $idPihak2,
             'pihak_kedua_nama'         => (string) $pihak2['nama'],
             'pihak_kedua_nip'          => (string) ($pihak2['nip'] ?? ''),
             'pihak_kedua_jabatan'      => (string) ($pihak2['jabatan'] ?? '-'),
+            'pihak_kedua_ttd'          => $ttdPihak2 !== '' ? $ttdPihak2 : null,
             'id_pegawai_kepala_balai'  => $idKepala,
             'kepala_balai_nama'        => (string) $kepala['nama'],
             'kepala_balai_nip'         => (string) ($kepala['nip'] ?? ''),
             'kepala_balai_jabatan'     => (string) ($kepala['jabatan'] ?? 'Kepala Balai Kekarantinaan Kesehatan Kelas I Bandung'),
+            'kepala_balai_ttd'         => $ttdKepala !== '' ? $ttdKepala : null,
             'jenis_barang'             => $jenisBarang,
             'id_unit_kerja'            => $idUnitKerja,
             'wilker_nama'              => $wilkerNama,
@@ -558,6 +565,63 @@ class Bast extends BaseController
             ->setHeader('Content-Disposition', $disposition . '; filename="BAST_' . $safeNo . '.pdf"')
             ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
             ->setBody((string) $dompdf->output());
+    }
+
+    /**
+     * Simpan atau hapus tanda tangan cursor per pihak pada dokumen BAST.
+     */
+    public function saveSignature($id)
+    {
+        $bast = $this->bastModel->find((int) $id);
+        if (!$bast) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'success' => false,
+                'message' => 'Data BAST tidak ditemukan.',
+            ]);
+        }
+
+        $roleMap = [
+            'pihak_pertama' => 'pihak_pertama_ttd',
+            'pihak_kedua'   => 'pihak_kedua_ttd',
+            'kepala_balai'  => 'kepala_balai_ttd',
+        ];
+        $role = trim((string) ($this->request->getPost('role') ?? ''));
+        if (!isset($roleMap[$role])) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Peran penanda tangan tidak valid.',
+            ]);
+        }
+
+        $rawSig = (string) ($this->request->getPost('signature') ?? '');
+        $cleanSig = AbsBmnBastHelper::sanitizeSignatureDataUri($rawSig);
+        if (trim($rawSig) !== '' && $cleanSig === '') {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Format tanda tangan tidak valid (harus gambar PNG maksimal 512 KB).',
+            ]);
+        }
+
+        $userId = (int) (session()->get('id_user') ?? 0);
+        $col = $roleMap[$role];
+        $ok = $this->bastModel->update((int) $id, [
+            $col         => $cleanSig !== '' ? $cleanSig : null,
+            'updated_by' => $userId > 0 ? $userId : ($bast['updated_by'] ?? null),
+        ]);
+
+        if (!$ok) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'success' => false,
+                'message' => 'Gagal menyimpan tanda tangan ke database.',
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'success'   => true,
+            'role'      => $role,
+            'signature' => $cleanSig,
+            'message'   => $cleanSig !== '' ? 'Tanda tangan berhasil disimpan.' : 'Tanda tangan berhasil dihapus.',
+        ]);
     }
 
     public function delete($id)

@@ -47,6 +47,23 @@ foreach ($pegawaiList as $p) {
     font-size: 0.78rem;
     margin-top: 6px;
   }
+  .bast-sig-wrap {
+    margin-top: 8px;
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 6px 8px 8px;
+  }
+  .bast-sig-canvas {
+    width: 100%;
+    height: 105px;
+    display: block;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: crosshair;
+    touch-action: none;
+  }
 </style>
 
 <section class="content pt-2 pb-4">
@@ -110,6 +127,15 @@ foreach ($pegawaiList as $p) {
                 <?php endforeach; ?>
               </select>
               <div class="bast-pegawai-preview d-none" id="previewPihak1"></div>
+              <div class="bast-sig-wrap">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <small class="font-weight-bold text-secondary"><i class="fas fa-pen-nib text-teal mr-1"></i>Tanda Tangan Cursor (Opsional)</small>
+                  <button type="button" class="btn btn-xs btn-outline-secondary btn-clear-sig">Ulangi</button>
+                </div>
+                <canvas class="bast-sig-canvas"></canvas>
+                <input type="hidden" name="pihak_pertama_ttd" class="bast-sig-input" value="">
+                <small class="text-muted bast-sig-status d-block mt-1">Goreskan tanda tangan di kotak atas atau isi nanti di halaman Detail.</small>
+              </div>
             </div>
 
             <div class="col-md-4 mb-3 mb-md-0">
@@ -123,6 +149,15 @@ foreach ($pegawaiList as $p) {
                 <?php endforeach; ?>
               </select>
               <div class="bast-pegawai-preview d-none" id="previewPihak2"></div>
+              <div class="bast-sig-wrap">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <small class="font-weight-bold text-secondary"><i class="fas fa-pen-nib text-teal mr-1"></i>Tanda Tangan Cursor (Opsional)</small>
+                  <button type="button" class="btn btn-xs btn-outline-secondary btn-clear-sig">Ulangi</button>
+                </div>
+                <canvas class="bast-sig-canvas"></canvas>
+                <input type="hidden" name="pihak_kedua_ttd" class="bast-sig-input" value="">
+                <small class="text-muted bast-sig-status d-block mt-1">Goreskan tanda tangan di kotak atas atau isi nanti di halaman Detail.</small>
+              </div>
             </div>
 
             <div class="col-md-4">
@@ -136,6 +171,15 @@ foreach ($pegawaiList as $p) {
                 <?php endforeach; ?>
               </select>
               <div class="bast-pegawai-preview d-none" id="previewKepala"></div>
+              <div class="bast-sig-wrap">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <small class="font-weight-bold text-secondary"><i class="fas fa-pen-nib text-teal mr-1"></i>Tanda Tangan Cursor (Opsional)</small>
+                  <button type="button" class="btn btn-xs btn-outline-secondary btn-clear-sig">Ulangi</button>
+                </div>
+                <canvas class="bast-sig-canvas"></canvas>
+                <input type="hidden" name="kepala_balai_ttd" class="bast-sig-input" value="">
+                <small class="text-muted bast-sig-status d-block mt-1">Goreskan tanda tangan di kotak atas atau isi nanti di halaman Detail.</small>
+              </div>
             </div>
           </div>
         </div>
@@ -261,8 +305,30 @@ foreach ($pegawaiList as $p) {
   </div>
 </section>
 
+<?= $this->include('abs/bast/_signature_pad_script'); ?>
+
 <script>
   $(function() {
+    $('.bast-sig-wrap').each(function() {
+      var $wrap = $(this);
+      var canvas = $wrap.find('.bast-sig-canvas')[0];
+      var hidden = $wrap.find('.bast-sig-input')[0];
+      var $status = $wrap.find('.bast-sig-status');
+      var pad = window.createBastSignaturePad(canvas, {
+        hiddenInput: hidden,
+        onChange: function(hasInk) {
+          if (hasInk) {
+            $status.text('Tanda tangan siap disimpan.').removeClass('text-muted').addClass('text-success font-weight-bold');
+          } else {
+            $status.text('Goreskan tanda tangan di kotak atas atau isi nanti di halaman Detail.').removeClass('text-success font-weight-bold').addClass('text-muted');
+          }
+        }
+      });
+      $wrap.find('.btn-clear-sig').on('click', function() {
+        if (pad) pad.clear();
+      });
+    });
+
     var PEGAWAI_MAP = <?= json_encode(empty($pegawaiJsonMap) ? new \stdClass() : $pegawaiJsonMap, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
     var NEXT_URUT = <?= (int) ($nextNomorUrut ?? 1); ?>;
     var PRESELECTED = <?= json_encode($preselectedItem, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?>;

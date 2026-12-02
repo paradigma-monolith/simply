@@ -78,6 +78,17 @@ final class AbsBmnBastHelperTest extends TestCase
         $this->assertSame('024.05.0200.415712.000.KD 2017', $parsed['no_register_bast']);
     }
 
+    public function testSanitizeSignatureDataUriAcceptsValidPngAndRejectsInvalid(): void
+    {
+        $validPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true);
+        $validDataUri = 'data:image/png;base64,' . base64_encode((string) $validPng);
+
+        $this->assertSame($validDataUri, AbsBmnBastHelper::sanitizeSignatureDataUri($validDataUri));
+        $this->assertSame('', AbsBmnBastHelper::sanitizeSignatureDataUri(''));
+        $this->assertSame('', AbsBmnBastHelper::sanitizeSignatureDataUri('data:image/svg+xml;base64,' . base64_encode('<svg/>')));
+        $this->assertSame('', AbsBmnBastHelper::sanitizeSignatureDataUri('data:image/png;base64,' . base64_encode('not-a-png')));
+    }
+
     public function testExtractTahunPerolehanSupportsAllBmnDateFormats(): void
     {
         $this->assertSame('2017', AbsBmnBastHelper::extractTahunPerolehan(['tanggal perolehan' => '7/3/2017']));

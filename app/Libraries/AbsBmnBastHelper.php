@@ -186,6 +186,33 @@ class AbsBmnBastHelper
     }
 
     /**
+     * Validasi dan normalkan data URI PNG tanda tangan cursor (maks 512 KB).
+     */
+    public static function sanitizeSignatureDataUri(?string $raw): string
+    {
+        $val = trim((string) $raw);
+        if ($val === '') {
+            return '';
+        }
+
+        if (preg_match('/^data:image\/png;base64,([A-Za-z0-9+\/\r\n]+=*)$/', $val, $m) !== 1) {
+            return '';
+        }
+
+        $b64Clean = str_replace(["\r", "\n"], '', $m[1]);
+        $decoded = base64_decode($b64Clean, true);
+        if ($decoded === false || $decoded === '' || strlen($decoded) > 524288) {
+            return '';
+        }
+
+        if (substr($decoded, 0, 8) !== "\x89PNG\r\n\x1a\n") {
+            return '';
+        }
+
+        return 'data:image/png;base64,' . base64_encode($decoded);
+    }
+
+    /**
      * Konversi bilangan bulat menjadi kata terbilang Bahasa Indonesia huruf kecil.
      */
     public static function angkaTerbilang(int $angka): string
