@@ -80,6 +80,16 @@
       text-align: center;
       margin: 2px 0;
     }
+    .sig-row-e td {
+      padding-top: 4px;
+      padding-bottom: 12px;
+    }
+    .sig-space-e {
+      height: 46px;
+      line-height: 46px;
+      text-align: center;
+      margin: 4px 0 6px 0;
+    }
     .sig-img {
       max-height: 34px;
       max-width: 145px;
@@ -277,10 +287,10 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
           <?= $cbMark($kond === 'Rusak/Kurang'); ?> Rusak/Kurang: <?= $kond === 'Rusak/Kurang' ? esc(($record['kondisi_kembali_catatan'] ?? '') ?: '-') : '..................'; ?>
         </td>
       </tr>
-      <tr class="text-center">
+      <tr class="text-center sig-row-e">
         <td>
-          Yang Mengembalikan (Peminjam),
-          <div class="sig-space">
+          Yang Mengembalikan (Peminjam),<br>&nbsp;
+          <div class="sig-space-e">
             <?php if (!empty($record['kembali_peminjam_ttd'])) : ?>
               <img src="<?= esc($record['kembali_peminjam_ttd'], 'attr'); ?>" alt="TTD Pengembali" class="sig-img">
             <?php endif; ?>
@@ -288,8 +298,8 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
           <span class="sig-name">(<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?>)</span>
         </td>
         <td>
-          Penerima Kembali (Petugas Arsip),
-          <div class="sig-space">
+          Penerima Kembali (Petugas Arsip),<br>&nbsp;
+          <div class="sig-space-e">
             <?php if (!empty($record['kembali_petugas_ttd'])) : ?>
               <img src="<?= esc($record['kembali_petugas_ttd'], 'attr'); ?>" alt="TTD Penerima" class="sig-img">
             <?php endif; ?>

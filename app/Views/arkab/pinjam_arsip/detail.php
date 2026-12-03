@@ -90,6 +90,14 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
   .pa-sig-slot.has-sig {
     border-color: transparent;
   }
+  .pa-sig-row-e td {
+    padding-top: 6px;
+    padding-bottom: 14px;
+  }
+  .pa-sig-row-e .pa-sig-slot {
+    height: 62px;
+    margin: 6px auto 8px auto;
+  }
   .pa-sig-slot:hover {
     border-color: #0d9488;
     background-color: #f0fdfa;
@@ -335,9 +343,9 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
             <?= $cbMark($kond === 'Rusak/Kurang'); ?> Rusak/Kurang: <?= $kond === 'Rusak/Kurang' ? esc(($record['kondisi_kembali_catatan'] ?? '') ?: '-') : '..................'; ?>
           </td>
         </tr>
-        <tr class="text-center">
+        <tr class="text-center pa-sig-row-e">
           <td>
-            Yang Mengembalikan (Peminjam),
+            Yang Mengembalikan (Peminjam),<br>&nbsp;
             <div class="pa-sig-slot <?= !empty($record['kembali_peminjam_ttd']) ? 'has-sig' : ''; ?>" data-role="kembali_peminjam" data-label="Yang Mengembalikan (Peminjam)" data-name="<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')), 'attr'); ?>" data-nip="">
               <?php if (!empty($record['kembali_peminjam_ttd'])) : ?>
                 <img src="<?= esc($record['kembali_peminjam_ttd'], 'attr'); ?>" alt="TTD Pengembali">
@@ -348,7 +356,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
             <strong>(<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?>)</strong>
           </td>
           <td>
-            Penerima Kembali (Petugas Arsip),
+            Penerima Kembali (Petugas Arsip),<br>&nbsp;
             <div class="pa-sig-slot <?= !empty($record['kembali_petugas_ttd']) ? 'has-sig' : ''; ?>" data-role="kembali_petugas" data-label="Penerima Kembali (Petugas Arsip)" data-name="<?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')), 'attr'); ?>" data-nip="">
               <?php if (!empty($record['kembali_petugas_ttd'])) : ?>
                 <img src="<?= esc($record['kembali_petugas_ttd'], 'attr'); ?>" alt="TTD Penerima Kembali">
