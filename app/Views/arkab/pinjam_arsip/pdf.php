@@ -5,19 +5,19 @@
   <title>Formulir Peminjaman Arsip <?= esc($record['nomor_registrasi'] ?? ''); ?></title>
   <style>
     @page {
-      margin: 8mm 14mm 8mm 14mm;
+      margin: 6mm 13mm 6mm 13mm;
     }
     body {
       font-family: Helvetica, Arial, 'DejaVu Sans', sans-serif;
-      font-size: 9pt;
-      line-height: 1.3;
+      font-size: 8.5pt;
+      line-height: 1.2;
       color: #000000;
       margin: 0;
       padding: 0;
     }
     .kop-surat {
       width: 100%;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .kop-surat img {
       width: 100%;
@@ -26,30 +26,30 @@
     }
     .title-main {
       text-align: center;
-      font-size: 11.5pt;
+      font-size: 11pt;
       font-weight: bold;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     table.meta-tbl {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       border: none;
     }
     table.meta-tbl td {
       border: none;
-      padding: 1.5px 2px;
+      padding: 1px 2px;
       vertical-align: top;
     }
     table.form-tbl {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     table.form-tbl th,
     table.form-tbl td {
       border: 1px solid #000000;
-      padding: 3.5px 6px;
+      padding: 2.5px 5px;
       vertical-align: top;
     }
     table.form-tbl th {
@@ -64,8 +64,8 @@
     }
     .sec-title {
       font-weight: bold;
-      font-size: 9.5pt;
-      margin: 7px 0 3px 0;
+      font-size: 9pt;
+      margin: 4px 0 2px 0;
     }
     .text-center {
       text-align: center;
@@ -74,17 +74,21 @@
       font-family: 'DejaVu Sans', sans-serif;
     }
     .sig-space {
-      height: 46px;
-      line-height: 46px;
+      height: 36px;
+      line-height: 36px;
       text-align: center;
-      margin: 3px 0;
+      margin: 2px 0;
     }
     .sig-img {
-      max-height: 44px;
-      max-width: 165px;
+      max-height: 34px;
+      max-width: 145px;
       width: auto;
       height: auto;
       vertical-align: middle;
+    }
+    .sig-name {
+      font-size: 7.8pt;
+      font-weight: bold;
     }
     .no-break {
       page-break-inside: avoid;
@@ -218,7 +222,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
 
   <div class="no-break">
     <div class="sec-title">D. PERNYATAAN TANGGUNG JAWAB &amp; PENGESAHAN</div>
-    <div style="margin-bottom: 5px; text-align: justify; font-style: italic;">
+    <div style="margin-bottom: 3px; text-align: justify; font-style: italic; font-size: 8.2pt;">
       <?= esc($pernyataanPdf); ?>
     </div>
     <table class="form-tbl text-center">
@@ -231,7 +235,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['pimpinan_ttd'], 'attr'); ?>" alt="TTD Pimpinan" class="sig-img">
             <?php endif; ?>
           </div>
-          <strong>( <?= esc(($record['pimpinan_nama'] ?? '') ?: '........................................'); ?> )</strong><br>
+          <span class="sig-name">(<?= esc(($record['pimpinan_nama'] ?? '') ?: '........................................'); ?>)</span><br>
           NIP. <?= esc(($record['pimpinan_nip'] ?? '') ?: '...................................'); ?>
         </td>
         <td width="33.33%">
@@ -241,7 +245,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['petugas_ttd'], 'attr'); ?>" alt="TTD Petugas" class="sig-img">
             <?php endif; ?>
           </div>
-          <strong>( <?= esc(($record['petugas_nama'] ?? '') ?: '........................................'); ?> )</strong><br>
+          <span class="sig-name">(<?= esc(($record['petugas_nama'] ?? '') ?: '........................................'); ?>)</span><br>
           NIP. <?= esc(($record['petugas_nip'] ?? '') ?: '...................................'); ?>
         </td>
         <td width="33.33%">
@@ -251,7 +255,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['peminjam_ttd'], 'attr'); ?>" alt="TTD Peminjam" class="sig-img">
             <?php endif; ?>
           </div>
-          <strong>( <?= esc(($record['nama_peminjam'] ?? '') ?: '........................................'); ?> )</strong><br>
+          <span class="sig-name">(<?= esc(($record['nama_peminjam'] ?? '') ?: '........................................'); ?>)</span><br>
           NIP/ID. <?= esc(($record['nip_peminjam'] ?? '') ?: '................................'); ?>
         </td>
       </tr>
@@ -280,7 +284,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['kembali_peminjam_ttd'], 'attr'); ?>" alt="TTD Pengembali" class="sig-img">
             <?php endif; ?>
           </div>
-          <strong>( <?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?> )</strong>
+          <span class="sig-name">(<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?>)</span>
         </td>
         <td>
           Penerima Kembali (Petugas Arsip),
@@ -289,7 +293,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['kembali_petugas_ttd'], 'attr'); ?>" alt="TTD Penerima" class="sig-img">
             <?php endif; ?>
           </div>
-          <strong>( <?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')) ?: '........................................'); ?> )</strong>
+          <span class="sig-name">(<?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')) ?: '........................................'); ?>)</span>
         </td>
       </tr>
     </table>

@@ -290,7 +290,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
                 <span class="pa-sig-placeholder"><i class="fas fa-pen-nib mr-1"></i>Klik untuk TTD Cursor</span>
               <?php endif; ?>
             </div>
-            <strong>( <?= esc(($record['pimpinan_nama'] ?? '') ?: '........................................'); ?> )</strong><br>
+            <strong>(<?= esc(($record['pimpinan_nama'] ?? '') ?: '........................................'); ?>)</strong><br>
             NIP. <?= esc(($record['pimpinan_nip'] ?? '') ?: '...................................'); ?>
           </td>
           <td width="33.33%">
@@ -302,7 +302,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
                 <span class="pa-sig-placeholder"><i class="fas fa-pen-nib mr-1"></i>Klik untuk TTD Cursor</span>
               <?php endif; ?>
             </div>
-            <strong>( <?= esc(($record['petugas_nama'] ?? '') ?: '........................................'); ?> )</strong><br>
+            <strong>(<?= esc(($record['petugas_nama'] ?? '') ?: '........................................'); ?>)</strong><br>
             NIP. <?= esc(($record['petugas_nip'] ?? '') ?: '...................................'); ?>
           </td>
           <td width="33.33%">
@@ -314,7 +314,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
                 <span class="pa-sig-placeholder"><i class="fas fa-pen-nib mr-1"></i>Klik untuk TTD Cursor</span>
               <?php endif; ?>
             </div>
-            <strong>( <?= esc(($record['nama_peminjam'] ?? '') ?: '........................................'); ?> )</strong><br>
+            <strong>(<?= esc(($record['nama_peminjam'] ?? '') ?: '........................................'); ?>)</strong><br>
             NIP/ID. <?= esc(($record['nip_peminjam'] ?? '') ?: '................................'); ?>
           </td>
         </tr>
@@ -345,7 +345,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
                 <span class="pa-sig-placeholder"><i class="fas fa-pen-nib mr-1"></i>Klik untuk TTD Cursor</span>
               <?php endif; ?>
             </div>
-            <strong>( <?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?> )</strong>
+            <strong>(<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?>)</strong>
           </td>
           <td>
             Penerima Kembali (Petugas Arsip),
@@ -356,7 +356,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
                 <span class="pa-sig-placeholder"><i class="fas fa-pen-nib mr-1"></i>Klik untuk TTD Cursor</span>
               <?php endif; ?>
             </div>
-            <strong>( <?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')) ?: '........................................'); ?> )</strong>
+            <strong>(<?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')) ?: '........................................'); ?>)</strong>
           </td>
         </tr>
       </table>
