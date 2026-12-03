@@ -25,37 +25,32 @@ $urutPadNow = str_pad((string) max(1, $nextUrut), 3, '0', STR_PAD_LEFT);
   .pa-hero {
     background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
     color: #ffffff;
-    border-radius: 14px;
-    padding: 18px 20px;
-    margin-bottom: 14px;
-    box-shadow: 0 8px 22px rgba(15, 118, 110, 0.18);
-  }
-  .pa-kpi {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-left: 4px solid var(--accent, #0d9488);
     border-radius: 12px;
-    padding: 12px 15px;
-    color: #0f172a;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    height: 100%;
+    padding: 13px 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(15, 118, 110, 0.16);
   }
-  .pa-kpi-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.35px;
-    color: #64748b;
+  .pa-stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
   }
-  .pa-kpi-val {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: #0f172a;
-    line-height: 1.2;
-    margin-top: 2px;
+  .pa-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+  .pa-stat-pill.is-danger {
+    background: rgba(220, 38, 38, 0.85);
+    border-color: rgba(254, 202, 202, 0.65);
   }
   .pa-cfg-card {
     background: #ffffff;
@@ -99,13 +94,17 @@ $urutPadNow = str_pad((string) max(1, $nextUrut), 3, '0', STR_PAD_LEFT);
       </div>
     <?php endif; ?>
 
-    <div class="pa-hero d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px;">
+    <div class="pa-hero d-flex flex-wrap justify-content-between align-items-center" style="gap: 10px;">
       <div>
-        <h4 class="font-weight-bold mb-1">
+        <h5 class="font-weight-bold mb-0">
           <i class="fas fa-cogs mr-2"></i>Pengaturan Manajemen Pinjam Arsip
-        </h4>
-        <div class="small" style="opacity: 0.92;">
-          Kelola hak akses pengelola &amp; penanda tangan, default pejabat arsiparis, format penomoran, parameter PDF Srikandi, serta monitoring jatuh tempo.
+        </h5>
+        <div class="pa-stat-strip">
+          <span class="pa-stat-pill"><i class="fas fa-archive"></i> Total <strong><?= (int) $stats['total']; ?></strong></span>
+          <span class="pa-stat-pill"><i class="fas fa-paper-plane"></i> Diajukan <strong><?= (int) $stats['diajukan']; ?></strong></span>
+          <span class="pa-stat-pill"><i class="fas fa-book-reader"></i> Dipinjam <strong><?= (int) $stats['dipinjam']; ?></strong></span>
+          <span class="pa-stat-pill"><i class="fas fa-check-double"></i> Dikembalikan <strong><?= (int) $stats['dikembalikan']; ?></strong></span>
+          <span class="pa-stat-pill <?= (int) $stats['terlambat'] > 0 ? 'is-danger' : ''; ?>"><i class="fas fa-exclamation-circle"></i> Melewati Batas <strong><?= (int) $stats['terlambat']; ?></strong></span>
         </div>
       </div>
       <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
@@ -115,55 +114,6 @@ $urutPadNow = str_pad((string) max(1, $nextUrut), 3, '0', STR_PAD_LEFT);
         <a href="/tata_naskah_dinas/pinjam_arsip/create" class="btn btn-light btn-sm font-weight-bold text-teal px-3">
           <i class="fas fa-plus-circle mr-1"></i> Buat Peminjaman
         </a>
-      </div>
-    </div>
-
-    <!-- RINGKASAN MONITORING -->
-    <div class="row mb-3">
-      <div class="col-lg col-sm-6 mb-2 mb-lg-0">
-        <div class="pa-kpi" style="--accent:#0d9488;">
-          <div>
-            <div class="pa-kpi-label">Total Transaksi</div>
-            <div class="pa-kpi-val"><?= (int) $stats['total']; ?></div>
-          </div>
-          <i class="fas fa-archive fa-lg text-teal"></i>
-        </div>
-      </div>
-      <div class="col-lg col-sm-6 mb-2 mb-lg-0">
-        <div class="pa-kpi" style="--accent:#2563eb;">
-          <div>
-            <div class="pa-kpi-label">Diajukan</div>
-            <div class="pa-kpi-val"><?= (int) $stats['diajukan']; ?></div>
-          </div>
-          <i class="fas fa-paper-plane fa-lg text-primary"></i>
-        </div>
-      </div>
-      <div class="col-lg col-sm-6 mb-2 mb-lg-0">
-        <div class="pa-kpi" style="--accent:#d97706;">
-          <div>
-            <div class="pa-kpi-label">Sedang Dipinjam</div>
-            <div class="pa-kpi-val"><?= (int) $stats['dipinjam']; ?></div>
-          </div>
-          <i class="fas fa-book-reader fa-lg text-warning"></i>
-        </div>
-      </div>
-      <div class="col-lg col-sm-6 mb-2 mb-lg-0">
-        <div class="pa-kpi" style="--accent:#16a34a;">
-          <div>
-            <div class="pa-kpi-label">Dikembalikan</div>
-            <div class="pa-kpi-val"><?= (int) $stats['dikembalikan']; ?></div>
-          </div>
-          <i class="fas fa-check-double fa-lg text-success"></i>
-        </div>
-      </div>
-      <div class="col-lg col-sm-6">
-        <div class="pa-kpi" style="--accent:#dc2626;">
-          <div>
-            <div class="pa-kpi-label">Melewati Batas</div>
-            <div class="pa-kpi-val text-danger"><?= (int) $stats['terlambat']; ?></div>
-          </div>
-          <i class="fas fa-exclamation-circle fa-lg text-danger"></i>
-        </div>
       </div>
     </div>
 

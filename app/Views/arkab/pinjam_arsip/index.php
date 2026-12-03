@@ -25,48 +25,39 @@ $statusBadgeMap = [
   .pa-hero {
     background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
     color: #ffffff;
-    border-radius: 14px;
-    padding: 18px 20px;
-    margin-bottom: 14px;
-    box-shadow: 0 8px 22px rgba(15, 118, 110, 0.18);
-  }
-  .pa-kpi {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-left: 4px solid var(--accent, #0d9488);
     border-radius: 12px;
-    padding: 12px 15px;
+    padding: 13px 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(15, 118, 110, 0.16);
+  }
+  .pa-stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .pa-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff !important;
     text-decoration: none !important;
-    color: #0f172a;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-    height: 100%;
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
-  .pa-kpi:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
-    color: #0f172a;
+  .pa-stat-pill:hover {
+    background: rgba(255, 255, 255, 0.26);
   }
-  .pa-kpi.is-active {
-    background: #f0fdfa;
-    border-color: #0d9488;
-  }
-  .pa-kpi-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.35px;
-    color: #64748b;
-  }
-  .pa-kpi-val {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: #0f172a;
-    line-height: 1.2;
-    margin-top: 2px;
+  .pa-stat-pill.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0f766e !important;
+    font-weight: 600;
   }
   #modalListPinjamSigCanvas {
     width: 100%;
@@ -142,13 +133,24 @@ $statusBadgeMap = [
       </div>
     <?php endif; ?>
 
-    <div class="pa-hero d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px;">
+    <div class="pa-hero d-flex flex-wrap justify-content-between align-items-center" style="gap: 10px;">
       <div>
-        <h4 class="font-weight-bold mb-1">
+        <h5 class="font-weight-bold mb-0">
           <i class="fas fa-folder-open mr-2"></i>Peminjaman Arsip — Tata Naskah Dinas
-        </h4>
-        <div class="small" style="opacity: 0.92;">
-          Formulir peminjaman arsip digital bernomor registrasi otomatis, pengesahan tanda tangan cursor, dan catatan pengembalian.
+        </h5>
+        <div class="pa-stat-strip">
+          <a href="/tata_naskah_dinas/pinjam_arsip" class="pa-stat-pill pa-kpi-filter <?= $statusFilter === '' ? 'is-active' : ''; ?>" data-filter-status="">
+            <i class="fas fa-archive"></i> Total <strong><?= (int) $summary['total']; ?></strong>
+          </a>
+          <a href="/tata_naskah_dinas/pinjam_arsip?status=Diajukan" class="pa-stat-pill pa-kpi-filter <?= $statusFilter === 'Diajukan' ? 'is-active' : ''; ?>" data-filter-status="Diajukan">
+            <i class="fas fa-paper-plane"></i> Diajukan <strong><?= (int) $summary['diajukan']; ?></strong>
+          </a>
+          <a href="/tata_naskah_dinas/pinjam_arsip?status=Dipinjam" class="pa-stat-pill pa-kpi-filter <?= $statusFilter === 'Dipinjam' ? 'is-active' : ''; ?>" data-filter-status="Dipinjam">
+            <i class="fas fa-book-reader"></i> Dipinjam <strong><?= (int) $summary['dipinjam']; ?></strong>
+          </a>
+          <a href="/tata_naskah_dinas/pinjam_arsip?status=Dikembalikan" class="pa-stat-pill pa-kpi-filter <?= $statusFilter === 'Dikembalikan' ? 'is-active' : ''; ?>" data-filter-status="Dikembalikan">
+            <i class="fas fa-check-double"></i> Dikembalikan <strong><?= (int) $summary['dikembalikan']; ?></strong>
+          </a>
         </div>
       </div>
       <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
@@ -159,45 +161,6 @@ $statusBadgeMap = [
         <?php endif; ?>
         <a href="/tata_naskah_dinas/pinjam_arsip/create" class="btn btn-light btn-sm font-weight-bold text-teal px-3">
           <i class="fas fa-plus-circle mr-1"></i> Buat Peminjaman Arsip
-        </a>
-      </div>
-    </div>
-
-    <div class="row mb-3">
-      <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip" class="pa-kpi pa-kpi-filter <?= $statusFilter === '' ? 'is-active' : ''; ?>" data-filter-status="" style="--accent:#0d9488;">
-          <div>
-            <div class="pa-kpi-label">Total Pengajuan</div>
-            <div class="pa-kpi-val"><?= (int) $summary['total']; ?></div>
-          </div>
-          <i class="fas fa-archive fa-lg text-teal"></i>
-        </a>
-      </div>
-      <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip?status=Diajukan" class="pa-kpi pa-kpi-filter <?= $statusFilter === 'Diajukan' ? 'is-active' : ''; ?>" data-filter-status="Diajukan" style="--accent:#2563eb;">
-          <div>
-            <div class="pa-kpi-label">Diajukan</div>
-            <div class="pa-kpi-val"><?= (int) $summary['diajukan']; ?></div>
-          </div>
-          <i class="fas fa-paper-plane fa-lg text-primary"></i>
-        </a>
-      </div>
-      <div class="col-md-3 col-sm-6 mb-2 mb-sm-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip?status=Dipinjam" class="pa-kpi pa-kpi-filter <?= $statusFilter === 'Dipinjam' ? 'is-active' : ''; ?>" data-filter-status="Dipinjam" style="--accent:#d97706;">
-          <div>
-            <div class="pa-kpi-label">Sedang Dipinjam</div>
-            <div class="pa-kpi-val"><?= (int) $summary['dipinjam']; ?></div>
-          </div>
-          <i class="fas fa-book-reader fa-lg text-warning"></i>
-        </a>
-      </div>
-      <div class="col-md-3 col-sm-6">
-        <a href="/tata_naskah_dinas/pinjam_arsip?status=Dikembalikan" class="pa-kpi pa-kpi-filter <?= $statusFilter === 'Dikembalikan' ? 'is-active' : ''; ?>" data-filter-status="Dikembalikan" style="--accent:#16a34a;">
-          <div>
-            <div class="pa-kpi-label">Dikembalikan</div>
-            <div class="pa-kpi-val"><?= (int) $summary['dikembalikan']; ?></div>
-          </div>
-          <i class="fas fa-check-double fa-lg text-success"></i>
         </a>
       </div>
     </div>
