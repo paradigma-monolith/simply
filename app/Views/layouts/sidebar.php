@@ -1139,8 +1139,8 @@ $activeMenu = $activeMenu ?? '';
     <!-- APLIKASI WBK -->
 
     <!-- APLIKASI WBK -->
-    <li id="arkab" class="nav-item <?= in_array($activeMenu, ['arsip_surat', 'template_naskah', 'tambah_naskah', 'pinjam_arsip']) ? "menu-open" : ""; ?>">
-      <a href="#" class="nav-link <?= in_array($activeMenu, ['arsip_surat', 'template_naskah', 'tambah_naskah', 'pinjam_arsip']) ? "active" : ""; ?>">
+    <li id="arkab" class="nav-item <?= in_array($activeMenu, ['arsip_surat', 'template_naskah', 'tambah_naskah', 'pinjam_arsip', 'pinjam_arsip_pengaturan']) ? "menu-open" : ""; ?>">
+      <a href="#" class="nav-link <?= in_array($activeMenu, ['arsip_surat', 'template_naskah', 'tambah_naskah', 'pinjam_arsip', 'pinjam_arsip_pengaturan']) ? "active" : ""; ?>">
         <i class="nav-icon fas fa-archive"></i>
         <p>
           Tata Naskah Dinas
@@ -1167,6 +1167,12 @@ $activeMenu = $activeMenu ?? '';
           <a href="/tata_naskah_dinas/pinjam_arsip" class="nav-link <?= in_array($activeMenu, ['pinjam_arsip']) ? "active" : ""; ?>">
             <i class="far fa-circle nav-icon"></i>
             <p>Pinjam Arsip</p>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/tata_naskah_dinas/pinjam_arsip/pengaturan" class="nav-link <?= in_array($activeMenu, ['pinjam_arsip_pengaturan']) ? "active" : ""; ?>">
+            <i class="fas fa-cogs nav-icon"></i>
+            <p>Pengaturan Pinjam Arsip</p>
           </a>
         </li>
       </ul>

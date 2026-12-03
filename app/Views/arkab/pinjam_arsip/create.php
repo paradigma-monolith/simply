@@ -35,8 +35,12 @@ foreach ($pegawaiList as $p) {
 $defaultPegPeminjamId = (int) old('id_pegawai_peminjam', $record['id_pegawai_peminjam'] ?? ($currentPegawai['id_data_pegawai'] ?? 0));
 $defaultPegPeminjamMeta = $pegawaiJsonMap[$defaultPegPeminjamId] ?? null;
 
+$setting = $setting ?? ArkabPinjamArsipHelper::normalizeSettingRow(null);
+$defaultBatasHari = (int) ($setting['default_batas_waktu_hari'] ?? 7);
+$maxBatasHari = (int) ($setting['max_batas_waktu_hari'] ?? 30);
+
 $tanggalPengajuanVal = (string) old('tanggal_pengajuan', $record['tanggal_pengajuan'] ?? date('Y-m-d'));
-$batasWaktuVal = (int) old('batas_waktu_hari', $record['batas_waktu_hari'] ?? 7);
+$batasWaktuVal = (int) old('batas_waktu_hari', $record['batas_waktu_hari'] ?? $defaultBatasHari);
 $namaPeminjamVal = (string) old('nama_peminjam', $record['nama_peminjam'] ?? ($defaultPegPeminjamMeta['nama'] ?? (session()->get('nama') ?? '')));
 $nipPeminjamVal = (string) old('nip_peminjam', $record['nip_peminjam'] ?? ($defaultPegPeminjamMeta['nip'] ?? ''));
 $jabatanPangkatVal = (string) old('jabatan_pangkat', $record['jabatan_pangkat'] ?? ($defaultPegPeminjamMeta['jabatan'] ?? ''));
@@ -50,13 +54,21 @@ if (!is_array($selectedJenis)) {
     $selectedJenis = ArkabPinjamArsipHelper::normalizeJenisArsip($record['jenis_arsip'] ?? '');
 }
 
-$idPimpinanVal = (int) old('id_pegawai_pimpinan', $record['id_pegawai_pimpinan'] ?? 0);
-$pimpinanNamaVal = (string) old('pimpinan_nama', $record['pimpinan_nama'] ?? '');
-$pimpinanNipVal = (string) old('pimpinan_nip', $record['pimpinan_nip'] ?? '');
+$defaultCfgPimpinanId = (int) ($setting['default_id_pegawai_pimpinan'] ?? 0);
+$defaultCfgPimpinanMeta = $defaultCfgPimpinanId > 0 ? ($pegawaiJsonMap[$defaultCfgPimpinanId] ?? null) : null;
+$idPimpinanVal = (int) old('id_pegawai_pimpinan', $record['id_pegawai_pimpinan'] ?? $defaultCfgPimpinanId);
+$pimpinanNamaVal = (string) old('pimpinan_nama', $record['pimpinan_nama'] ?? ($defaultCfgPimpinanMeta['nama'] ?? ''));
+$pimpinanNipVal = (string) old('pimpinan_nip', $record['pimpinan_nip'] ?? ($defaultCfgPimpinanMeta['nip'] ?? ''));
 
-$idPetugasVal = (int) old('id_pegawai_petugas', $record['id_pegawai_petugas'] ?? 0);
-$petugasNamaVal = (string) old('petugas_nama', $record['petugas_nama'] ?? '');
-$petugasNipVal = (string) old('petugas_nip', $record['petugas_nip'] ?? '');
+$defaultCfgPetugasId = (int) ($setting['default_id_pegawai_petugas'] ?? 0);
+$defaultCfgPetugasMeta = $defaultCfgPetugasId > 0 ? ($pegawaiJsonMap[$defaultCfgPetugasId] ?? null) : null;
+$idPetugasVal = (int) old('id_pegawai_petugas', $record['id_pegawai_petugas'] ?? $defaultCfgPetugasId);
+$petugasNamaVal = (string) old('petugas_nama', $record['petugas_nama'] ?? ($defaultCfgPetugasMeta['nama'] ?? ''));
+$petugasNipVal = (string) old('petugas_nip', $record['petugas_nip'] ?? ($defaultCfgPetugasMeta['nip'] ?? ''));
+
+$configuredPimpinanIds = $setting['pimpinan_ids'] ?? [];
+$configuredPetugasIds = $setting['petugas_ids'] ?? [];
+$pernyataanText = (string) ($setting['pernyataan_tanggung_jawab'] ?? ArkabPinjamArsipHelper::DEFAULT_PERNYATAAN_TANGGUNG_JAWAB);
 
 $hasSavedPeminjamTtd = !empty($record['peminjam_ttd']);
 
@@ -145,9 +157,10 @@ $rowItems = !empty($items) ? $items : [
             <div class="col-md-3">
               <label class="small font-weight-bold mb-1">Batas Waktu Peminjaman (Hari) <span class="text-danger">*</span></label>
               <div class="input-group input-group-sm">
-                <input type="number" name="batas_waktu_hari" min="1" max="365" class="form-control" required value="<?= (int) $batasWaktuVal; ?>">
+                <input type="number" name="batas_waktu_hari" min="1" max="<?= (int) $maxBatasHari; ?>" class="form-control" required value="<?= (int) $batasWaktuVal; ?>">
                 <div class="input-group-append"><span class="input-group-text">Hari</span></div>
               </div>
+              <small class="text-muted">Maksimal <?= (int) $maxBatasHari; ?> hari</small>
             </div>
           </div>
         </div>
@@ -274,7 +287,7 @@ $rowItems = !empty($items) ? $items : [
         <div class="card-body py-3">
           <div class="alert alert-light border small text-dark mb-3">
             <i class="fas fa-shield-alt text-teal mr-1"></i>
-            <strong>Pernyataan:</strong> Saya menyatakan bertanggung jawab penuh atas keutuhan, kerahasiaan, keamanan fisik maupun informasi arsip yang dipinjam, tidak mengalihmediakan/menggandakan tanpa izin, serta bersedia mengembalikan tepat waktu sesuai ketentuan kearsipan yang berlaku.
+            <strong>Pernyataan:</strong> <?= esc($pernyataanText); ?>
           </div>
 
           <div class="row mb-3">
@@ -283,8 +296,13 @@ $rowItems = !empty($items) ? $items : [
                 <div class="small font-weight-bold text-dark mb-2">Menyetujui — Pimpinan Unit Kearsipan / Atasan <span class="text-muted font-weight-normal">(opsional di awal)</span></div>
                 <select name="id_pegawai_pimpinan" id="id_pegawai_pimpinan" class="form-control form-control-sm select2bs4 mb-2" style="width: 100%;">
                   <option value="0">-- Pilih Pimpinan / Atasan (DUK) --</option>
-                  <?php foreach ($pegawaiList as $p) : ?>
-                    <option value="<?= (int) $p['id_data_pegawai']; ?>" <?= $idPimpinanVal === (int) $p['id_data_pegawai'] ? 'selected' : ''; ?>>
+                  <?php foreach ($pegawaiList as $p) :
+                    $pidOpt = (int) $p['id_data_pegawai'];
+                    if (!empty($configuredPimpinanIds) && !in_array($pidOpt, $configuredPimpinanIds, true) && $pidOpt !== $idPimpinanVal) {
+                        continue;
+                    }
+                  ?>
+                    <option value="<?= $pidOpt; ?>" <?= $idPimpinanVal === $pidOpt ? 'selected' : ''; ?>>
                       <?= esc($p['nama']); ?>
                     </option>
                   <?php endforeach; ?>
@@ -300,8 +318,13 @@ $rowItems = !empty($items) ? $items : [
                 <div class="small font-weight-bold text-dark mb-2">Petugas Layanan / Arsiparis <span class="text-muted font-weight-normal">(opsional di awal)</span></div>
                 <select name="id_pegawai_petugas" id="id_pegawai_petugas" class="form-control form-control-sm select2bs4 mb-2" style="width: 100%;">
                   <option value="0">-- Pilih Petugas Arsip (DUK) --</option>
-                  <?php foreach ($pegawaiList as $p) : ?>
-                    <option value="<?= (int) $p['id_data_pegawai']; ?>" <?= $idPetugasVal === (int) $p['id_data_pegawai'] ? 'selected' : ''; ?>>
+                  <?php foreach ($pegawaiList as $p) :
+                    $pidOpt = (int) $p['id_data_pegawai'];
+                    if (!empty($configuredPetugasIds) && !in_array($pidOpt, $configuredPetugasIds, true) && $pidOpt !== $idPetugasVal) {
+                        continue;
+                    }
+                  ?>
+                    <option value="<?= $pidOpt; ?>" <?= $idPetugasVal === $pidOpt ? 'selected' : ''; ?>>
                       <?= esc($p['nama']); ?>
                     </option>
                   <?php endforeach; ?>

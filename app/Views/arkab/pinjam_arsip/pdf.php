@@ -100,6 +100,11 @@ $cbMark = static fn (bool $checked): string => $checked ? '[v]' : '[ &nbsp; ]';
 $opts = ArkabPinjamArsipHelper::JENIS_ARSIP_OPTIONS;
 $tuj = (string) ($record['tujuan_peminjaman'] ?? '');
 $kond = (string) ($record['kondisi_kembali'] ?? '');
+$pdfSetting = $setting ?? ArkabPinjamArsipHelper::normalizeSettingRow(null);
+$displayNomorPdf = (($pdfSetting['pdf_nomor_mode'] ?? 'srikandi') === ArkabPinjamArsipHelper::PDF_NOMOR_MODE_REGISTRASI)
+    ? esc($record['nomor_registrasi'] ?? '-')
+    : '${nomor_naskah}';
+$pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinjamArsipHelper::DEFAULT_PERNYATAAN_TANGGUNG_JAWAB);
 ?>
 
   <?php if ($kop !== '') : ?>
@@ -114,7 +119,7 @@ $kond = (string) ($record['kondisi_kembali'] ?? '');
     <tr>
       <td width="50%">Tanggal Pengajuan : <?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
       <td width="50%">
-        Nomor Registrasi : ${nomor_naskah}<br>
+        Nomor Registrasi : <?= $displayNomorPdf; ?><br>
         Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari
       </td>
     </tr>
@@ -200,7 +205,7 @@ $kond = (string) ($record['kondisi_kembali'] ?? '');
   <div class="no-break">
     <div class="sec-title">D. PERNYATAAN TANGGUNG JAWAB &amp; PENGESAHAN</div>
     <div style="margin-bottom: 5px; text-align: justify; font-style: italic;">
-      Saya menyatakan bertanggung jawab penuh atas keutuhan, kerahasiaan, keamanan fisik maupun informasi arsip yang dipinjam, tidak mengalihmediakan/menggandakan tanpa izin, serta bersedia mengembalikan tepat waktu sesuai ketentuan kearsipan yang berlaku.
+      <?= esc($pernyataanPdf); ?>
     </div>
     <table class="form-tbl text-center">
       <tr>

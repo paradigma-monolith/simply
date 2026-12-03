@@ -151,7 +151,12 @@ $statusBadgeMap = [
           Formulir peminjaman arsip digital bernomor registrasi otomatis, pengesahan tanda tangan cursor, dan catatan pengembalian.
         </div>
       </div>
-      <div>
+      <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+        <?php if (!empty($canManage)) : ?>
+          <a href="/tata_naskah_dinas/pinjam_arsip/pengaturan" class="btn btn-sm font-weight-bold text-white px-3" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.34);">
+            <i class="fas fa-cogs mr-1"></i> Pengaturan Manajemen
+          </a>
+        <?php endif; ?>
         <a href="/tata_naskah_dinas/pinjam_arsip/create" class="btn btn-light btn-sm font-weight-bold text-teal px-3">
           <i class="fas fa-plus-circle mr-1"></i> Buat Peminjaman Arsip
         </a>
@@ -284,6 +289,9 @@ $statusBadgeMap = [
                       <i class="far fa-calendar-alt mr-1"></i><?= !empty($r['tanggal_pengajuan']) ? esc(mediumdate_indo($r['tanggal_pengajuan'])) : '-'; ?>
                     </small>
                     <small class="text-muted">Batas: <strong><?= (int) ($r['batas_waktu_hari'] ?? 7); ?> Hari</strong></small>
+                    <?php if (!empty($r['_is_overdue'])) : ?>
+                      <span class="badge badge-danger ml-1" title="Melewati batas waktu pengembalian (<?= esc($r['_due_date'] ?? ''); ?>)">Terlambat</span>
+                    <?php endif; ?>
                   </td>
                   <td class="align-middle">
                     <div class="font-weight-bold text-dark"><?= esc($r['nama_peminjam'] ?? '-'); ?></div>

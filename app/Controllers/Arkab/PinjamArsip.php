@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Libraries\ArkabPinjamArsipHelper;
 use App\Models\ArkabPinjamArsipItemModel;
 use App\Models\ArkabPinjamArsipModel;
+use App\Models\ArkabPinjamArsipSettingModel;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -13,6 +14,8 @@ class PinjamArsip extends BaseController
 {
     protected ArkabPinjamArsipModel $pinjamModel;
     protected ArkabPinjamArsipItemModel $itemModel;
+    protected ArkabPinjamArsipSettingModel $settingModel;
+    protected ?array $cachedSetting = null;
 
     public function initController(
         \CodeIgniter\HTTP\RequestInterface $request,
@@ -20,9 +23,44 @@ class PinjamArsip extends BaseController
         \Psr\Log\LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
-        ArkabPinjamArsipModel::ensureTables(\Config\Database::connect());
+        $db = \Config\Database::connect();
+        ArkabPinjamArsipModel::ensureTables($db);
+        ArkabPinjamArsipSettingModel::ensureTable($db);
         $this->pinjamModel = new ArkabPinjamArsipModel();
         $this->itemModel = new ArkabPinjamArsipItemModel();
+        $this->settingModel = new ArkabPinjamArsipSettingModel();
+    }
+
+    private function getSetting(): array
+    {
+        if ($this->cachedSetting === null) {
+            $this->cachedSetting = $this->settingModel->getEffectiveSetting();
+        }
+        return $this->cachedSetting;
+    }
+
+    private function getCurrentUserPegawaiId(): int
+    {
+        $userId = (int) (session()->get('id_user') ?? 0);
+        if ($userId <= 0) {
+            return 0;
+        }
+        $peg = $this->dataPegawaiModel
+            ->select('id_data_pegawai')
+            ->where('id_user', $userId)
+            ->first();
+
+        return (int) ($peg['id_data_pegawai'] ?? 0);
+    }
+
+    private function canCurrentUserManage(?array $setting = null): bool
+    {
+        $cfg = $setting ?? $this->getSetting();
+        return ArkabPinjamArsipHelper::canUserManage(
+            (int) (session()->get('id_user') ?? 0),
+            (string) (session()->get('role') ?? ''),
+            $cfg
+        );
     }
 
     private function getPegawaiDukList(): array
@@ -130,9 +168,10 @@ class PinjamArsip extends BaseController
         $peminjamTtdClean = ArkabPinjamArsipHelper::sanitizeSignatureDataUri($peminjamTtdRaw);
         $hapusPeminjamTtd = ((string) ($this->request->getPost('hapus_peminjam_ttd') ?? '0')) === '1';
 
+        $setting = $this->getSetting();
         $data = [
             'tanggal_pengajuan'   => trim((string) ($this->request->getPost('tanggal_pengajuan') ?? date('Y-m-d'))) ?: date('Y-m-d'),
-            'batas_waktu_hari'    => max(1, (int) ($this->request->getPost('batas_waktu_hari') ?? 7)),
+            'batas_waktu_hari'    => max(1, min((int) $setting['max_batas_waktu_hari'], (int) ($this->request->getPost('batas_waktu_hari') ?? $setting['default_batas_waktu_hari']))),
             'id_pegawai_peminjam' => $idPegPeminjam > 0 ? $idPegPeminjam : null,
             'nama_peminjam'       => $namaPeminjam,
             'nip_peminjam'        => $nipPeminjam,
@@ -201,11 +240,13 @@ class PinjamArsip extends BaseController
             }
         }
 
+        $setting = $this->getSetting();
         $summary = [
             'total'        => count($allRows),
             'diajukan'     => 0,
             'dipinjam'     => 0,
             'dikembalikan' => 0,
+            'terlambat'    => 0,
         ];
 
         $yearMap = [];
@@ -222,6 +263,12 @@ class PinjamArsip extends BaseController
                 $summary['dipinjam']++;
             } elseif ($st === ArkabPinjamArsipHelper::STATUS_DIKEMBALIKAN) {
                 $summary['dikembalikan']++;
+            }
+
+            $row['_due_date'] = ArkabPinjamArsipHelper::computeDueDateYmd($row);
+            $row['_is_overdue'] = ArkabPinjamArsipHelper::isOverdueRecord($row);
+            if ($row['_is_overdue']) {
+                $summary['terlambat']++;
             }
 
             $yr = (int) ($row['tahun'] ?? 0);
@@ -246,6 +293,8 @@ class PinjamArsip extends BaseController
             'activeMenu'     => 'pinjam_arsip',
             'rows'           => $normalizedRows,
             'summary'        => $summary,
+            'setting'        => $setting,
+            'canManage'      => $this->canCurrentUserManage($setting),
             'statusFilter'   => $statusFilter,
             'tujuanFilter'   => $tujuanFilter,
             'jenisFilter'    => $jenisFilter,
@@ -258,6 +307,7 @@ class PinjamArsip extends BaseController
 
     public function create()
     {
+        $setting = $this->getSetting();
         $pegawaiList = $this->getPegawaiDukList();
         $tahunNow = (int) date('Y');
         $bulanNow = (int) date('n');
@@ -280,15 +330,31 @@ class PinjamArsip extends BaseController
             'items'                => [],
             'pegawaiList'          => $pegawaiList,
             'currentPegawai'       => $currentPegawai,
-            'previewNomorReg'      => ArkabPinjamArsipHelper::formatNomorRegistrasi($nextUrut, $bulanNow, $tahunNow),
+            'setting'              => $setting,
+            'previewNomorReg'      => ArkabPinjamArsipHelper::formatNomorRegistrasi(
+                $nextUrut,
+                $bulanNow,
+                $tahunNow,
+                (string) $setting['prefix_nomor'],
+                (string) $setting['kode_satker']
+            ),
         ]);
     }
 
     public function edit($id)
     {
+        $setting = $this->getSetting();
         $row = $this->pinjamModel->find((int) $id);
         if (!$row) {
             return redirect()->to('/tata_naskah_dinas/pinjam_arsip')->with('error', 'Data Peminjaman Arsip tidak ditemukan.');
+        }
+
+        $userId = (int) (session()->get('id_user') ?? 0);
+        if (!empty($setting['enforce_role_restriction'])
+            && !$this->canCurrentUserManage($setting)
+            && (int) ($row['created_by'] ?? 0) !== $userId) {
+            return redirect()->to('/tata_naskah_dinas/pinjam_arsip/detail/' . (int) $id)
+                ->with('error', 'Hanya pembuat formulir atau Pengelola Pinjam Arsip yang dapat mengedit data ini.');
         }
 
         $items = $this->itemModel
@@ -304,6 +370,7 @@ class PinjamArsip extends BaseController
             'items'           => $items,
             'pegawaiList'     => $this->getPegawaiDukList(),
             'currentPegawai'  => null,
+            'setting'         => $setting,
             'previewNomorReg' => (string) ($row['nomor_registrasi'] ?? ''),
         ]);
     }
@@ -386,12 +453,19 @@ class PinjamArsip extends BaseController
             $tahun = (int) date('Y', $ts);
             $bulan = (int) date('n', $ts);
 
+            $setting = $this->getSetting();
             $maxRow = $this->pinjamModel
                 ->select('COALESCE(MAX(nomor_urut), 0) AS max_urut', false)
                 ->where('tahun', $tahun)
                 ->first();
             $nextUrut = (int) ($maxRow['max_urut'] ?? 0) + 1;
-            $nomorRegistrasi = ArkabPinjamArsipHelper::formatNomorRegistrasi($nextUrut, $bulan, $tahun);
+            $nomorRegistrasi = ArkabPinjamArsipHelper::formatNomorRegistrasi(
+                $nextUrut,
+                $bulan,
+                $tahun,
+                (string) $setting['prefix_nomor'],
+                (string) $setting['kode_satker']
+            );
 
             $header['nomor_urut'] = $nextUrut;
             $header['bulan'] = $bulan;
@@ -443,6 +517,8 @@ class PinjamArsip extends BaseController
             ->orderBy('id_pinjam_arsip_item', 'ASC')
             ->findAll();
 
+        $setting = $this->getSetting();
+
         return view('arkab/pinjam_arsip/detail', [
             'title'       => 'Tata Naskah Dinas | ' . ($row['nomor_registrasi'] ?? 'Formulir Peminjaman Arsip'),
             'activeMenu'  => 'pinjam_arsip',
@@ -451,6 +527,8 @@ class PinjamArsip extends BaseController
             'items'       => $items,
             'pegawaiList' => $this->getPegawaiDukList(),
             'kop'         => $this->resolveKopBase64(),
+            'setting'     => $setting,
+            'canManage'   => $this->canCurrentUserManage($setting),
         ]);
     }
 
@@ -473,6 +551,7 @@ class PinjamArsip extends BaseController
             'jenisArr' => ArkabPinjamArsipHelper::normalizeJenisArsip($row['jenis_arsip'] ?? ''),
             'items'    => $items,
             'kop'      => $this->resolveKopBase64(),
+            'setting'  => $this->getSetting(),
         ]);
 
         $options = new Options();
@@ -583,6 +662,17 @@ class PinjamArsip extends BaseController
             ]);
         }
 
+        $setting = $this->getSetting();
+        $userId = (int) (session()->get('id_user') ?? 0);
+        $pegawaiId = $this->getCurrentUserPegawaiId();
+        $sessionRole = (string) (session()->get('role') ?? '');
+        if (!ArkabPinjamArsipHelper::canUserSignRole($role, $userId, $pegawaiId, $sessionRole, $setting)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'success' => false,
+                'message' => 'Anda tidak terdaftar sebagai penanda tangan berwenang untuk peran ini (lihat Pengaturan Manajemen Pinjam Arsip).',
+            ]);
+        }
+
         $rawSig = (string) ($this->request->getPost('signature') ?? '');
         $cleanSig = ArkabPinjamArsipHelper::sanitizeSignatureDataUri($rawSig);
         if (trim($rawSig) !== '' && $cleanSig === '') {
@@ -639,6 +729,15 @@ class PinjamArsip extends BaseController
             return redirect()->to('/tata_naskah_dinas/pinjam_arsip')->with('error', 'Data Peminjaman Arsip tidak ditemukan.');
         }
 
+        $setting = $this->getSetting();
+        $userId = (int) (session()->get('id_user') ?? 0);
+        $pegawaiId = $this->getCurrentUserPegawaiId();
+        $sessionRole = (string) (session()->get('role') ?? '');
+        if (!ArkabPinjamArsipHelper::canUserSignRole('kembali_petugas', $userId, $pegawaiId, $sessionRole, $setting)) {
+            return redirect()->to('/tata_naskah_dinas/pinjam_arsip/detail/' . (int) $id)
+                ->with('error', 'Hanya Petugas Arsiparis atau Pengelola yang dapat mencatat pengembalian arsip.');
+        }
+
         $tanggalPinjam = trim((string) ($this->request->getPost('tanggal_pinjam') ?? ''));
         $tanggalKembali = trim((string) ($this->request->getPost('tanggal_kembali') ?? ''));
         $kondisi = trim((string) ($this->request->getPost('kondisi_kembali') ?? ''));
@@ -679,10 +778,164 @@ class PinjamArsip extends BaseController
             return redirect()->to('/tata_naskah_dinas/pinjam_arsip')->with('error', 'Data Peminjaman Arsip tidak ditemukan.');
         }
 
+        $setting = $this->getSetting();
+        $userId = (int) (session()->get('id_user') ?? 0);
+        if (!empty($setting['enforce_role_restriction'])
+            && !$this->canCurrentUserManage($setting)
+            && (int) ($row['created_by'] ?? 0) !== $userId) {
+            return redirect()->to('/tata_naskah_dinas/pinjam_arsip')
+                ->with('error', 'Hanya pembuat formulir atau Pengelola Pinjam Arsip yang dapat menghapus data ini.');
+        }
+
         $this->itemModel->where('id_pinjam_arsip', (int) $id)->delete();
         $this->pinjamModel->delete((int) $id);
 
         return redirect()->to('/tata_naskah_dinas/pinjam_arsip')
             ->with('pesan', 'Data Peminjaman Arsip ' . ($row['nomor_registrasi'] ?? '') . ' berhasil dihapus.');
+    }
+
+    public function pengaturan()
+    {
+        $setting = $this->getSetting();
+        if (!$this->canCurrentUserManage($setting)) {
+            return redirect()->to('/tata_naskah_dinas/pinjam_arsip')
+                ->with('error', 'Hanya Admin atau Pengelola Pinjam Arsip yang dapat mengakses Pengaturan Manajemen.');
+        }
+
+        $users = $this->userModel
+            ->select('user.id_user, user.nama, user.username, role_access.role')
+            ->join('role_access', 'role_access.id_role_access = user.id_role_access', 'left')
+            ->orderBy('user.nama', 'ASC')
+            ->findAll();
+
+        $pegawaiList = $this->getPegawaiDukList();
+
+        $allRows = $this->pinjamModel
+            ->orderBy('tanggal_pengajuan', 'DESC')
+            ->orderBy('id_pinjam_arsip', 'DESC')
+            ->findAll();
+
+        $stats = [
+            'total'        => count($allRows),
+            'diajukan'     => 0,
+            'dipinjam'     => 0,
+            'dikembalikan' => 0,
+            'terlambat'    => 0,
+        ];
+        $monitoringRows = [];
+        $todayYmd = date('Y-m-d');
+        foreach ($allRows as $r) {
+            $st = (string) ($r['status_peminjaman'] ?: ArkabPinjamArsipHelper::resolveStatusFromRecord($r));
+            $r['status_peminjaman'] = $st;
+            if ($st === ArkabPinjamArsipHelper::STATUS_DIAJUKAN) {
+                $stats['diajukan']++;
+            } elseif ($st === ArkabPinjamArsipHelper::STATUS_DIPINJAM) {
+                $stats['dipinjam']++;
+            } elseif ($st === ArkabPinjamArsipHelper::STATUS_DIKEMBALIKAN) {
+                $stats['dikembalikan']++;
+            }
+            $due = ArkabPinjamArsipHelper::computeDueDateYmd($r);
+            $overdue = ArkabPinjamArsipHelper::isOverdueRecord($r, $todayYmd);
+            if ($overdue) {
+                $stats['terlambat']++;
+            }
+            $r['_due_date'] = $due;
+            $r['_is_overdue'] = $overdue;
+            if ($st !== ArkabPinjamArsipHelper::STATUS_DIKEMBALIKAN) {
+                $monitoringRows[] = $r;
+            }
+        }
+
+        $tahunNow = (int) date('Y');
+        $bulanNow = (int) date('n');
+        $nextUrut = $this->getNextNomorUrutPreview($tahunNow);
+
+        return view('arkab/pinjam_arsip/pengaturan', [
+            'title'          => 'Tata Naskah Dinas | Pengaturan Manajemen Pinjam Arsip',
+            'activeMenu'     => 'pinjam_arsip_pengaturan',
+            'setting'        => $setting,
+            'users'          => $users,
+            'pegawaiList'    => $pegawaiList,
+            'stats'          => $stats,
+            'monitoringRows' => $monitoringRows,
+            'nextUrut'       => $nextUrut,
+            'bulanNow'       => $bulanNow,
+            'tahunNow'       => $tahunNow,
+            'previewNomor'   => ArkabPinjamArsipHelper::formatNomorRegistrasi(
+                $nextUrut,
+                $bulanNow,
+                $tahunNow,
+                (string) $setting['prefix_nomor'],
+                (string) $setting['kode_satker']
+            ),
+        ]);
+    }
+
+    public function savePengaturan()
+    {
+        $setting = $this->getSetting();
+        if (!$this->canCurrentUserManage($setting)) {
+            return redirect()->to('/tata_naskah_dinas/pinjam_arsip')
+                ->with('error', 'Anda tidak memiliki izin mengubah Pengaturan Manajemen Pinjam Arsip.');
+        }
+
+        $prefix = ArkabPinjamArsipHelper::sanitizeCodeSegment(
+            (string) ($this->request->getPost('prefix_nomor') ?? ''),
+            ArkabPinjamArsipHelper::DEFAULT_PREFIX_NOMOR
+        );
+        $kodeSatker = ArkabPinjamArsipHelper::sanitizeCodeSegment(
+            (string) ($this->request->getPost('kode_satker') ?? ''),
+            ArkabPinjamArsipHelper::DEFAULT_KODE_SATKER
+        );
+
+        $maxHari = max(1, min(365, (int) ($this->request->getPost('max_batas_waktu_hari') ?? 30)));
+        $defaultHari = max(1, min($maxHari, (int) ($this->request->getPost('default_batas_waktu_hari') ?? 7)));
+
+        $defaultPimpinan = (int) ($this->request->getPost('default_id_pegawai_pimpinan') ?? 0);
+        $defaultPetugas = (int) ($this->request->getPost('default_id_pegawai_petugas') ?? 0);
+
+        $pengelolaIds = ArkabPinjamArsipHelper::decodeIdList($this->request->getPost('pengelola_user_ids') ?? []);
+        $pimpinanIds = ArkabPinjamArsipHelper::decodeIdList($this->request->getPost('pimpinan_pegawai_ids') ?? []);
+        $petugasIds = ArkabPinjamArsipHelper::decodeIdList($this->request->getPost('petugas_pegawai_ids') ?? []);
+
+        if ($defaultPimpinan > 0 && !empty($pimpinanIds) && !in_array($defaultPimpinan, $pimpinanIds, true)) {
+            $pimpinanIds[] = $defaultPimpinan;
+        }
+        if ($defaultPetugas > 0 && !empty($petugasIds) && !in_array($defaultPetugas, $petugasIds, true)) {
+            $petugasIds[] = $defaultPetugas;
+        }
+
+        $enforce = ((string) ($this->request->getPost('enforce_role_restriction') ?? '0')) === '1' ? 1 : 0;
+        $pdfMode = trim((string) ($this->request->getPost('pdf_nomor_mode') ?? ArkabPinjamArsipHelper::PDF_NOMOR_MODE_SRIKANDI));
+        if (!in_array($pdfMode, [ArkabPinjamArsipHelper::PDF_NOMOR_MODE_SRIKANDI, ArkabPinjamArsipHelper::PDF_NOMOR_MODE_REGISTRASI], true)) {
+            $pdfMode = ArkabPinjamArsipHelper::PDF_NOMOR_MODE_SRIKANDI;
+        }
+
+        $pernyataan = trim((string) ($this->request->getPost('pernyataan_tanggung_jawab') ?? ''));
+        if ($pernyataan === '') {
+            $pernyataan = ArkabPinjamArsipHelper::DEFAULT_PERNYATAAN_TANGGUNG_JAWAB;
+        }
+
+        $userId = (int) (session()->get('id_user') ?? 0);
+        $payload = [
+            'prefix_nomor'                => $prefix,
+            'kode_satker'                 => $kodeSatker,
+            'default_batas_waktu_hari'    => $defaultHari,
+            'max_batas_waktu_hari'        => $maxHari,
+            'default_id_pegawai_pimpinan' => $defaultPimpinan > 0 ? $defaultPimpinan : null,
+            'default_id_pegawai_petugas'  => $defaultPetugas > 0 ? $defaultPetugas : null,
+            'pengelola_user_ids'          => json_encode($pengelolaIds),
+            'pimpinan_pegawai_ids'        => json_encode($pimpinanIds),
+            'petugas_pegawai_ids'         => json_encode($petugasIds),
+            'enforce_role_restriction'    => $enforce,
+            'pdf_nomor_mode'              => $pdfMode,
+            'pernyataan_tanggung_jawab'   => $pernyataan,
+            'updated_by'                  => $userId > 0 ? $userId : null,
+        ];
+
+        $this->settingModel->update((int) $setting['id_setting'], $payload);
+
+        return redirect()->to('/tata_naskah_dinas/pinjam_arsip/pengaturan')
+            ->with('pesan', 'Pengaturan manajemen Pinjam Arsip berhasil disimpan.');
     }
 }

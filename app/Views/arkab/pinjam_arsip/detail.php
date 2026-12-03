@@ -162,11 +162,18 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
       </div>
 
       <!-- HEADER METADATA (tanpa garis tabel sesuai template Srikandi) -->
+      <?php
+        $detailSetting = $setting ?? ArkabPinjamArsipHelper::normalizeSettingRow(null);
+        $displayNomorDetail = (($detailSetting['pdf_nomor_mode'] ?? 'srikandi') === ArkabPinjamArsipHelper::PDF_NOMOR_MODE_REGISTRASI)
+            ? esc($record['nomor_registrasi'] ?? '-')
+            : '${nomor_naskah}';
+        $pernyataanDetail = (string) ($detailSetting['pernyataan_tanggung_jawab'] ?? ArkabPinjamArsipHelper::DEFAULT_PERNYATAAN_TANGGUNG_JAWAB);
+      ?>
       <table class="pa-meta-table">
         <tr>
           <td width="50%">Tanggal Pengajuan : <?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
           <td width="50%">
-            Nomor Registrasi : ${nomor_naskah}<br>
+            Nomor Registrasi : <?= $displayNomorDetail; ?><br>
             Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari
           </td>
         </tr>
@@ -257,7 +264,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
       <!-- D. PERNYATAAN TANGGUNG JAWAB & PENGESAHAN -->
       <div class="pa-sec-title">D. PERNYATAAN TANGGUNG JAWAB &amp; PENGESAHAN</div>
       <p style="margin-bottom: 8px; text-align: justify;">
-        Saya menyatakan bertanggung jawab penuh atas keutuhan, kerahasiaan, keamanan fisik maupun informasi arsip yang dipinjam, tidak mengalihmediakan/menggandakan tanpa izin, serta bersedia mengembalikan tepat waktu sesuai ketentuan kearsipan yang berlaku.
+        <?= esc($pernyataanDetail); ?>
       </p>
       <table class="pa-sheet-table text-center">
         <tr>

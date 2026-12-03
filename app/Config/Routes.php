@@ -480,6 +480,8 @@ $routes->get('/tata_naskah_dinas/pinjam_arsip/signatures/(:num)', 'Arkab\PinjamA
 $routes->post('/tata_naskah_dinas/pinjam_arsip/save_signature/(:num)', 'Arkab\PinjamArsip::saveSignature/$1');
 $routes->post('/tata_naskah_dinas/pinjam_arsip/pengembalian/(:num)', 'Arkab\PinjamArsip::savePengembalian/$1');
 $routes->post('/tata_naskah_dinas/pinjam_arsip/delete/(:num)', 'Arkab\PinjamArsip::delete/$1');
+$routes->get('/tata_naskah_dinas/pinjam_arsip/pengaturan', 'Arkab\PinjamArsip::pengaturan');
+$routes->post('/tata_naskah_dinas/pinjam_arsip/pengaturan/save', 'Arkab\PinjamArsip::savePengaturan');
 
 
 // ROUTES FOR RELAXTIME

@@ -115,5 +115,69 @@ final class ArkabPinjamArsipHelperTest extends TestCase
         $this->assertStringContainsString('Arsip Naskah Dinas 2026', $html);
         $this->assertStringContainsString('D. PERNYATAAN TANGGUNG JAWAB', $html);
         $this->assertStringContainsString('E. CATATAN PENGEMBALIAN ARSIP', $html);
+
+        $setting = ['pdf_nomor_mode' => 'registrasi', 'pernyataan_tanggung_jawab' => 'Pernyataan khusus kearsipan.'];
+        ob_start();
+        include APPPATH . 'Views' . DIRECTORY_SEPARATOR . 'arkab' . DIRECTORY_SEPARATOR . 'pinjam_arsip' . DIRECTORY_SEPARATOR . 'pdf.php';
+        $htmlReg = (string) ob_get_clean();
+
+        $this->assertStringContainsString('REG-ARS/001/BKK-BDG/XII/2026', $htmlReg);
+        $this->assertStringContainsString('Pernyataan khusus kearsipan.', $htmlReg);
+    }
+
+    public function testSettingNormalizationAndCustomNomorFormat(): void
+    {
+        $cfg = ArkabPinjamArsipHelper::normalizeSettingRow([
+            'prefix_nomor'             => 'pa / arsip',
+            'kode_satker'              => 'bkk bdg',
+            'default_batas_waktu_hari' => 50,
+            'max_batas_waktu_hari'     => 14,
+            'pengelola_user_ids'       => json_encode([5, 5, '9', 0, -2]),
+            'enforce_role_restriction' => 1,
+        ]);
+
+        $this->assertSame('PA-ARSIP', $cfg['prefix_nomor']);
+        $this->assertSame('BKK-BDG', $cfg['kode_satker']);
+        $this->assertSame(14, $cfg['max_batas_waktu_hari']);
+        $this->assertSame(14, $cfg['default_batas_waktu_hari']);
+        $this->assertSame([5, 9], $cfg['pengelola_ids']);
+        $this->assertTrue($cfg['enforce_role_restriction']);
+
+        $this->assertSame(
+            'PA-ARSIP/007/BKK-BDG/XII/2026',
+            ArkabPinjamArsipHelper::formatNomorRegistrasi(7, 12, 2026, $cfg['prefix_nomor'], $cfg['kode_satker'])
+        );
+    }
+
+    public function testDueDateOverdueAndRolePermissions(): void
+    {
+        $activeRow = [
+            'tanggal_pengajuan' => '2026-12-01',
+            'batas_waktu_hari'  => 7,
+            'status_peminjaman' => 'Dipinjam',
+        ];
+        $this->assertSame('2026-12-08', ArkabPinjamArsipHelper::computeDueDateYmd($activeRow));
+        $this->assertFalse(ArkabPinjamArsipHelper::isOverdueRecord($activeRow, '2026-12-08'));
+        $this->assertTrue(ArkabPinjamArsipHelper::isOverdueRecord($activeRow, '2026-12-09'));
+
+        $returnedRow = array_merge($activeRow, ['status_peminjaman' => 'Dikembalikan']);
+        $this->assertFalse(ArkabPinjamArsipHelper::isOverdueRecord($returnedRow, '2026-12-20'));
+
+        $cfg = ArkabPinjamArsipHelper::normalizeSettingRow([
+            'pengelola_user_ids'       => [10],
+            'pimpinan_pegawai_ids'     => [100],
+            'petugas_pegawai_ids'      => [200],
+            'enforce_role_restriction' => 1,
+        ]);
+
+        $this->assertTrue(ArkabPinjamArsipHelper::canUserManage(0, 'Admin', $cfg));
+        $this->assertTrue(ArkabPinjamArsipHelper::canUserManage(10, 'Pegawai', $cfg));
+        $this->assertFalse(ArkabPinjamArsipHelper::canUserManage(99, 'Pegawai', $cfg));
+
+        $this->assertTrue(ArkabPinjamArsipHelper::canUserSignRole('peminjam', 99, 555, 'Pegawai', $cfg));
+        $this->assertTrue(ArkabPinjamArsipHelper::canUserSignRole('pimpinan', 99, 100, 'Pegawai', $cfg));
+        $this->assertFalse(ArkabPinjamArsipHelper::canUserSignRole('pimpinan', 99, 555, 'Pegawai', $cfg));
+        $this->assertTrue(ArkabPinjamArsipHelper::canUserSignRole('kembali_petugas', 99, 200, 'Pegawai', $cfg));
+        $this->assertFalse(ArkabPinjamArsipHelper::canUserSignRole('kembali_petugas', 99, 555, 'Pegawai', $cfg));
     }
 }
