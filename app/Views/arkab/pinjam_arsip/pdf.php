@@ -53,7 +53,13 @@
       vertical-align: top;
     }
     table.form-tbl th {
+      background-color: #E6EAF0;
       text-align: center;
+      vertical-align: middle;
+      font-weight: bold;
+    }
+    table.form-tbl td.lbl-cell {
+      background-color: #F2F4F7;
       font-weight: bold;
     }
     .sec-title {
@@ -117,27 +123,27 @@ $kond = (string) ($record['kondisi_kembali'] ?? '');
   <div class="sec-title">A. IDENTITAS PEMINJAM</div>
   <table class="form-tbl">
     <tr>
-      <td width="24%"><strong>Nama Lengkap</strong></td>
+      <td width="24%" class="lbl-cell">Nama Lengkap</td>
       <td width="3%" class="text-center">:</td>
       <td><?= esc($record['nama_peminjam'] ?? '-'); ?></td>
     </tr>
     <tr>
-      <td><strong>NIP</strong></td>
+      <td class="lbl-cell">NIP</td>
       <td class="text-center">:</td>
       <td><?= esc(($record['nip_peminjam'] ?? '') ?: '-'); ?></td>
     </tr>
     <tr>
-      <td><strong>Jabatan / Pangkat</strong></td>
+      <td class="lbl-cell">Jabatan / Pangkat</td>
       <td class="text-center">:</td>
       <td><?= esc(($record['jabatan_pangkat'] ?? '') ?: '-'); ?></td>
     </tr>
     <tr>
-      <td><strong>Unit Kerja</strong></td>
+      <td class="lbl-cell">Unit Kerja</td>
       <td class="text-center">:</td>
       <td><?= esc(($record['unit_kerja'] ?? '') ?: '-'); ?></td>
     </tr>
     <tr>
-      <td><strong>Tujuan Peminjaman</strong></td>
+      <td class="lbl-cell">Tujuan Peminjaman</td>
       <td class="text-center">:</td>
       <td>
         <?= $cbMark($tuj === 'Kedinasan'); ?> Kedinasan &nbsp;&nbsp;

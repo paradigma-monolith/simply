@@ -60,8 +60,13 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
     vertical-align: top;
   }
   .pa-sheet-table th {
-    background: #ffffff;
+    background: #E6EAF0;
     text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+  }
+  .pa-sheet-table td.pa-lbl-cell {
+    background: #F2F4F7;
     font-weight: bold;
   }
   .pa-sec-title {
@@ -171,27 +176,27 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
       <div class="pa-sec-title">A. IDENTITAS PEMINJAM</div>
       <table class="pa-sheet-table">
         <tr>
-          <td width="24%">Nama Lengkap</td>
+          <td width="24%" class="pa-lbl-cell">Nama Lengkap</td>
           <td width="3%" class="text-center">:</td>
           <td><strong><?= esc($record['nama_peminjam'] ?? '-'); ?></strong></td>
         </tr>
         <tr>
-          <td>NIP</td>
+          <td class="pa-lbl-cell">NIP</td>
           <td class="text-center">:</td>
           <td><?= esc(($record['nip_peminjam'] ?? '') ?: '-'); ?></td>
         </tr>
         <tr>
-          <td>Jabatan / Pangkat</td>
+          <td class="pa-lbl-cell">Jabatan / Pangkat</td>
           <td class="text-center">:</td>
           <td><?= esc(($record['jabatan_pangkat'] ?? '') ?: '-'); ?></td>
         </tr>
         <tr>
-          <td>Unit Kerja</td>
+          <td class="pa-lbl-cell">Unit Kerja</td>
           <td class="text-center">:</td>
           <td><?= esc(($record['unit_kerja'] ?? '') ?: '-'); ?></td>
         </tr>
         <tr>
-          <td>Tujuan Peminjaman</td>
+          <td class="pa-lbl-cell">Tujuan Peminjaman</td>
           <td class="text-center">:</td>
           <td>
             <?php $tuj = (string) ($record['tujuan_peminjaman'] ?? ''); ?>
