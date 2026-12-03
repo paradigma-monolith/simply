@@ -160,7 +160,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
         </div>
       <?php endif; ?>
 
-      <div class="text-center mb-2" style="font-size: 12pt; font-weight: bold;">
+      <div class="text-center" style="font-size: 12pt; font-weight: bold; margin-top: 4px; margin-bottom: 14px;">
         FORMULIR PEMINJAMAN ARSIP
       </div>
 

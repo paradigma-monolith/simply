@@ -28,7 +28,8 @@
       text-align: center;
       font-size: 11pt;
       font-weight: bold;
-      margin-bottom: 4px;
+      margin-top: 2px;
+      margin-bottom: 12px;
     }
     table.meta-tbl {
       width: 100%;
