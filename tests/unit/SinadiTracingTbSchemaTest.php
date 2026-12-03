@@ -94,4 +94,34 @@ final class SinadiTracingTbSchemaTest extends TestCase
         $this->assertArrayNotHasKey('524111_dilengkapi_per_lokus', $map);
         $this->assertCount(35, $map);
     }
+
+    public function testResolveStatusFromVerifikasiReturnsDraftPerbaikanWhenNotComplete(): void
+    {
+        $this->assertSame(
+            SinadiTracingTbSchema::STATUS_DRAFT_PERBAIKAN,
+            SinadiTracingTbSchema::resolveStatusFromVerifikasi('PERBAIKAN')
+        );
+        $this->assertSame('Draft (Perbaikan)', SinadiTracingTbSchema::resolveStatusFromVerifikasi('perbaikan'));
+        $this->assertSame(
+            SinadiTracingTbSchema::STATUS_ACC_BKK,
+            SinadiTracingTbSchema::resolveStatusFromVerifikasi('ACC')
+        );
+    }
+
+    public function testNormalizeAndEditabilityHandleDraftPerbaikanAndLegacyStatus(): void
+    {
+        $this->assertSame('Draft (Perbaikan)', SinadiTracingTbSchema::normalizeStatusPengajuan('Perbaikan BKK'));
+        $this->assertSame('Draft (Perbaikan)', SinadiTracingTbSchema::normalizeStatusPengajuan('Draft', 'PERBAIKAN'));
+        $this->assertSame('Draft', SinadiTracingTbSchema::normalizeStatusPengajuan('Draft', null));
+
+        $this->assertTrue(SinadiTracingTbSchema::isEditableStatus('Draft'));
+        $this->assertTrue(SinadiTracingTbSchema::isEditableStatus('Draft (Perbaikan)'));
+        $this->assertTrue(SinadiTracingTbSchema::isEditableStatus('Perbaikan BKK'));
+        $this->assertFalse(SinadiTracingTbSchema::isEditableStatus('Diajukan'));
+        $this->assertFalse(SinadiTracingTbSchema::isEditableStatus('ACC BKK'));
+
+        $this->assertTrue(SinadiTracingTbSchema::isPerbaikanStatus('Draft (Perbaikan)'));
+        $this->assertTrue(SinadiTracingTbSchema::isPerbaikanStatus('Perbaikan BKK'));
+        $this->assertFalse(SinadiTracingTbSchema::isPerbaikanStatus('Draft'));
+    }
 }

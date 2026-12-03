@@ -100,7 +100,10 @@ class TracingTb extends BaseController
         if ((int) ($row['created_by'] ?? 0) !== $ctx['id_user']) {
             return false;
         }
-        return in_array((string) ($row['status_pengajuan'] ?? 'Draft'), ['Draft', 'Perbaikan BKK'], true);
+        return SinadiTracingTbSchema::isEditableStatus(
+            $row['status_pengajuan'] ?? SinadiTracingTbSchema::STATUS_DRAFT,
+            $row['status_verif_bkk'] ?? null
+        );
     }
 
     private function getStorageDir(): string
@@ -364,16 +367,23 @@ class TracingTb extends BaseController
 
         $filteredRows = [];
         foreach ($allRows as $row) {
-            $st = (string) ($row['status_pengajuan'] ?? 'Draft');
-            if ($st === 'Diajukan') {
+            $st = SinadiTracingTbSchema::normalizeStatusPengajuan(
+                $row['status_pengajuan'] ?? SinadiTracingTbSchema::STATUS_DRAFT,
+                $row['status_verif_bkk'] ?? null
+            );
+            $row['status_pengajuan'] = $st;
+            if ($st === SinadiTracingTbSchema::STATUS_DIAJUKAN) {
                 $summary['menunggu_bkk']++;
-            } elseif ($st === 'Perbaikan BKK') {
+            } elseif ($st === SinadiTracingTbSchema::STATUS_DRAFT_PERBAIKAN) {
                 $summary['perbaikan']++;
-            } elseif ($st === 'ACC BKK') {
+            } elseif ($st === SinadiTracingTbSchema::STATUS_ACC_BKK) {
                 $summary['acc_bkk']++;
             }
 
-            if ($statusFilter !== '' && $st !== $statusFilter) {
+            $normalizedFilter = $statusFilter !== ''
+                ? SinadiTracingTbSchema::normalizeStatusPengajuan($statusFilter)
+                : '';
+            if ($normalizedFilter !== '' && $st !== $normalizedFilter) {
                 continue;
             }
             $id = (int) $row['id_tracing_tb'];
@@ -549,11 +559,16 @@ class TracingTb extends BaseController
             $nonRadiografer === 1
         );
 
-        $statusPengajuan = $existing ? (string) $existing['status_pengajuan'] : 'Draft';
+        $statusPengajuan = $existing
+            ? SinadiTracingTbSchema::normalizeStatusPengajuan(
+                $existing['status_pengajuan'] ?? SinadiTracingTbSchema::STATUS_DRAFT,
+                $existing['status_verif_bkk'] ?? null
+            )
+            : SinadiTracingTbSchema::STATUS_DRAFT;
         if ($submitAction === 'ajukan') {
-            $statusPengajuan = 'Diajukan';
+            $statusPengajuan = SinadiTracingTbSchema::STATUS_DIAJUKAN;
         } elseif ($submitAction === 'draft' && !$existing) {
-            $statusPengajuan = 'Draft';
+            $statusPengajuan = SinadiTracingTbSchema::STATUS_DRAFT;
         }
 
         $payload = [
@@ -582,7 +597,14 @@ class TracingTb extends BaseController
         }
 
         // Jika diajukan ulang setelah perbaikan BKK, reset keputusan BKK agar diverifikasi ulang
-        if ($submitAction === 'ajukan' && $existing && ($existing['status_pengajuan'] ?? '') === 'Perbaikan BKK') {
+        if (
+            $submitAction === 'ajukan'
+            && $existing
+            && SinadiTracingTbSchema::isPerbaikanStatus(
+                $existing['status_pengajuan'] ?? '',
+                $existing['status_verif_bkk'] ?? null
+            )
+        ) {
             $payload['status_verif_bkk'] = null;
         }
 
@@ -1008,6 +1030,7 @@ class TracingTb extends BaseController
             }
         }
 
+        $nextStatus = SinadiTracingTbSchema::resolveStatusFromVerifikasi($keputusan);
         $updateHeader = [
             'updated_by'        => $ctx['id_user'],
             'status_verif_bkk'  => $keputusan,
@@ -1016,7 +1039,7 @@ class TracingTb extends BaseController
             'no_hp_verif_bkk'   => $noHpVerif,
             'catatan_verif_bkk' => $catatanUmum,
             'id_verif_bkk'      => $ctx['id_user'],
-            'status_pengajuan'  => ($keputusan === 'ACC') ? 'ACC BKK' : 'Perbaikan BKK',
+            'status_pengajuan'  => $nextStatus,
         ];
 
         if ($parafBaru !== '' && strpos($parafBaru, 'data:image/') === 0) {
@@ -1025,8 +1048,12 @@ class TracingTb extends BaseController
 
         $this->tracingTbModel->update((int) $id, $updateHeader);
 
+        $pesanHasil = ($keputusan === 'ACC')
+            ? 'Hasil pemeriksaan Verifikator BKK (ACC) berhasil disimpan.'
+            : 'Hasil pemeriksaan Verifikator BKK (TIDAK LENGKAP) berhasil disimpan. Status dikembalikan ke Draft (Perbaikan).';
+
         return redirect()->to('/sinadi/tracing-tb/detail/' . (int) $id)
-            ->with('pesan', "Hasil pemeriksaan Verifikator BKK ({$keputusan}) berhasil disimpan.");
+            ->with('pesan', $pesanHasil);
     }
 
     /**
@@ -1046,10 +1073,10 @@ class TracingTb extends BaseController
         }
 
         $update = [
-            'status_pengajuan' => 'Diajukan',
+            'status_pengajuan' => SinadiTracingTbSchema::STATUS_DIAJUKAN,
             'updated_by'       => $ctx['id_user'],
         ];
-        if (($row['status_pengajuan'] ?? '') === 'Perbaikan BKK') {
+        if (SinadiTracingTbSchema::isPerbaikanStatus($row['status_pengajuan'] ?? '', $row['status_verif_bkk'] ?? null)) {
             $update['status_verif_bkk'] = null;
         }
 

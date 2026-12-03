@@ -10,6 +10,12 @@ class SinadiTracingTbSchema
     public const DEFAULT_NAMA_KEGIATAN = 'Masyarakat Mendapatkan Layanan Skrining TBC - Penemuan Kasus TBC Terintegrasi CKG';
     public const DEFAULT_INSTANSI = 'Balai Kekarantinaan Kesehatan Kelas I Bandung';
 
+    public const STATUS_DRAFT = 'Draft';
+    public const STATUS_DRAFT_PERBAIKAN = 'Draft (Perbaikan)';
+    public const STATUS_DIAJUKAN = 'Diajukan';
+    public const STATUS_ACC_BKK = 'ACC BKK';
+    public const LEGACY_STATUS_PERBAIKAN = 'Perbaikan BKK';
+
     public const ALLOWED_DOKUMEN_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg'];
 
     public const DOKUMEN_MIME_MAP = [
@@ -604,5 +610,65 @@ class SinadiTracingTbSchema
         }
 
         return self::DOKUMEN_MIME_MAP[$ext] ?? 'application/octet-stream';
+    }
+
+    /**
+     * Normalisasi status pengajuan Tracing TB (termasuk status lama 'Perbaikan BKK').
+     */
+    public static function normalizeStatusPengajuan(?string $status, ?string $statusVerifBkk = null): string
+    {
+        $st = trim((string) $status);
+        if ($st === self::LEGACY_STATUS_PERBAIKAN) {
+            return self::STATUS_DRAFT_PERBAIKAN;
+        }
+        if ($st === '' || $st === self::STATUS_DRAFT) {
+            return strtoupper(trim((string) $statusVerifBkk)) === 'PERBAIKAN'
+                ? self::STATUS_DRAFT_PERBAIKAN
+                : self::STATUS_DRAFT;
+        }
+        return $st;
+    }
+
+    /**
+     * Tentukan status pengajuan berikutnya berdasarkan keputusan Verifikator BKK.
+     */
+    public static function resolveStatusFromVerifikasi(string $keputusan): string
+    {
+        return strtoupper(trim($keputusan)) === 'ACC'
+            ? self::STATUS_ACC_BKK
+            : self::STATUS_DRAFT_PERBAIKAN;
+    }
+
+    /**
+     * Cek apakah pengajuan berstatus dapat diedit atau diajukan ulang oleh pengaju.
+     */
+    public static function isEditableStatus(?string $status, ?string $statusVerifBkk = null): bool
+    {
+        return in_array(
+            self::normalizeStatusPengajuan($status, $statusVerifBkk),
+            [self::STATUS_DRAFT, self::STATUS_DRAFT_PERBAIKAN],
+            true
+        );
+    }
+
+    /**
+     * Cek apakah pengajuan sedang berada pada status Draft (Perbaikan).
+     */
+    public static function isPerbaikanStatus(?string $status, ?string $statusVerifBkk = null): bool
+    {
+        return self::normalizeStatusPengajuan($status, $statusVerifBkk) === self::STATUS_DRAFT_PERBAIKAN;
+    }
+
+    /**
+     * Mapping kelas badge Bootstrap AdminLTE untuk status pengajuan Tracing TB.
+     */
+    public static function getStatusBadgeMap(): array
+    {
+        return [
+            self::STATUS_DRAFT           => 'badge-secondary',
+            self::STATUS_DRAFT_PERBAIKAN => 'badge-warning',
+            self::STATUS_DIAJUKAN        => 'badge-primary',
+            self::STATUS_ACC_BKK         => 'badge-success',
+        ];
     }
 }

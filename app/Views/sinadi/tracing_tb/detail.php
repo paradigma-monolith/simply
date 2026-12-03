@@ -3,16 +3,16 @@
 <?= $this->section('content'); ?>
 
 <?php
+use App\Libraries\SinadiTracingTbSchema;
+
 $idRecord = (int) $record['id_tracing_tb'];
-$statusPengajuan = (string) ($record['status_pengajuan'] ?? 'Draft');
+$statusPengajuan = SinadiTracingTbSchema::normalizeStatusPengajuan(
+    $record['status_pengajuan'] ?? SinadiTracingTbSchema::STATUS_DRAFT,
+    $record['status_verif_bkk'] ?? null
+);
 $nonRadiografer = !empty($record['non_radiografer']);
 $canVerifyBkk = !empty($canVerifyBkk);
-$badgeMap = [
-    'Draft'         => 'badge-secondary',
-    'Diajukan'      => 'badge-primary',
-    'Perbaikan BKK' => 'badge-warning',
-    'ACC BKK'       => 'badge-success',
-];
+$badgeMap = SinadiTracingTbSchema::getStatusBadgeMap();
 $badgeCls = $badgeMap[$statusPengajuan] ?? 'badge-secondary';
 $uploadableMap = \App\Libraries\SinadiTracingTbSchema::getDokumenMap();
 $uploadedDocsCount = 0;
@@ -58,7 +58,7 @@ foreach ($dokumenMap as $kodeDm => $dmRow) {
             <i class="fas fa-edit mr-1"></i> Edit &amp; Upload Dokumen
           </a>
         <?php endif; ?>
-        <?php if ($canEdit && in_array($statusPengajuan, ['Draft', 'Perbaikan BKK'], true)) : ?>
+        <?php if ($canEdit && SinadiTracingTbSchema::isEditableStatus($statusPengajuan)) : ?>
           <form action="/sinadi/tracing-tb/ajukan/<?= $idRecord; ?>" method="post" class="d-inline">
             <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Ajukan data ini untuk diverifikasi oleh Verifikator BKK?')">
               <i class="fas fa-paper-plane mr-1"></i> Ajukan Verifikasi

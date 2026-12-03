@@ -3,12 +3,10 @@
 <?= $this->section('content'); ?>
 
 <?php
-$statusBadgeMap = [
-    'Draft'         => 'badge-secondary',
-    'Diajukan'      => 'badge-primary',
-    'Perbaikan BKK' => 'badge-warning',
-    'ACC BKK'       => 'badge-success',
-];
+use App\Libraries\SinadiTracingTbSchema;
+
+$statusBadgeMap = SinadiTracingTbSchema::getStatusBadgeMap();
+$perbaikanUrlParam = urlencode(SinadiTracingTbSchema::STATUS_DRAFT_PERBAIKAN);
 ?>
 
 <style>
@@ -151,12 +149,12 @@ $statusBadgeMap = [
         </a>
       </div>
       <div class="col-xl-3 col-sm-6 mb-2 mb-sm-0">
-        <a href="/sinadi/tracing-tb?status=Perbaikan+BKK" class="tb-stat-card tb-stat-warning <?= $statusFilter === 'Perbaikan BKK' ? 'is-active' : ''; ?>">
+        <a href="/sinadi/tracing-tb?status=<?= $perbaikanUrlParam; ?>" class="tb-stat-card tb-stat-warning <?= SinadiTracingTbSchema::isPerbaikanStatus($statusFilter) ? 'is-active' : ''; ?>">
           <div class="tb-stat-left">
             <div class="tb-stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
             <div class="min-width-0">
               <div class="tb-stat-value"><?= (int) $summary['perbaikan']; ?></div>
-              <div class="tb-stat-label">Perlu Perbaikan BKK</div>
+              <div class="tb-stat-label">Draft (Perbaikan)</div>
             </div>
           </div>
           <i class="fas fa-chevron-right tb-stat-arrow"></i>
@@ -193,14 +191,15 @@ $statusBadgeMap = [
         <div class="btn-group btn-group-sm flex-wrap" role="group">
           <?php
           $filters = [
-              ''              => 'Semua',
-              'Draft'         => 'Draft',
-              'Diajukan'      => 'Diajukan',
-              'Perbaikan BKK' => 'Perbaikan BKK',
-              'ACC BKK'       => 'ACC BKK',
+              ''                                            => 'Semua',
+              SinadiTracingTbSchema::STATUS_DRAFT           => 'Draft',
+              SinadiTracingTbSchema::STATUS_DRAFT_PERBAIKAN => 'Draft (Perbaikan)',
+              SinadiTracingTbSchema::STATUS_DIAJUKAN        => 'Diajukan',
+              SinadiTracingTbSchema::STATUS_ACC_BKK         => 'ACC BKK',
           ];
+          $normalizedStatusFilter = $statusFilter !== '' ? SinadiTracingTbSchema::normalizeStatusPengajuan($statusFilter) : '';
           foreach ($filters as $val => $lbl) :
-              $active = ($statusFilter === $val) ? 'btn-primary' : 'btn-outline-secondary';
+              $active = ($normalizedStatusFilter === $val) ? 'btn-primary' : 'btn-outline-secondary';
           ?>
             <a href="<?= $val === '' ? '/sinadi/tracing-tb' : '/sinadi/tracing-tb?status=' . urlencode($val); ?>" class="btn <?= $active; ?>">
               <?= esc($lbl); ?>
