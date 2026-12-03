@@ -110,7 +110,8 @@ final class ArkabPinjamArsipHelperTest extends TestCase
         $html = (string) ob_get_clean();
 
         $this->assertStringContainsString('FORMULIR PEMINJAMAN ARSIP', $html);
-        $this->assertStringContainsString('REG-ARS/001/BKK-BDG/XII/2026', $html);
+        $this->assertStringContainsString('${nomor_naskah}', $html);
+        $this->assertStringContainsString('class="meta-tbl"', $html);
         $this->assertStringContainsString('Arsip Naskah Dinas 2026', $html);
         $this->assertStringContainsString('D. PERNYATAAN TANGGUNG JAWAB', $html);
         $this->assertStringContainsString('E. CATATAN PENGEMBALIAN ARSIP', $html);

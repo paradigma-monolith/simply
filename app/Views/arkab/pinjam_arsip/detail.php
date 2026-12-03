@@ -31,11 +31,22 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
     padding: 26px 34px;
     max-width: 920px;
     margin: 0 auto;
-    font-family: 'Times New Roman', Times, serif;
+    font-family: Arial, Helvetica, sans-serif;
     color: #000000;
-    font-size: 11pt;
-    line-height: 1.42;
+    font-size: 10pt;
+    line-height: 1.38;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+  .pa-meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+    border: none;
+  }
+  .pa-meta-table td {
+    border: none;
+    padding: 2px 4px;
+    vertical-align: top;
   }
   .pa-sheet-table {
     width: 100%;
@@ -49,7 +60,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
     vertical-align: top;
   }
   .pa-sheet-table th {
-    background: #f1f5f9;
+    background: #ffffff;
     text-align: center;
     font-weight: bold;
   }
@@ -141,19 +152,18 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
         </div>
       <?php endif; ?>
 
-      <div class="text-center mb-3" style="font-size: 13pt; font-weight: bold; text-decoration: underline;">
+      <div class="text-center mb-3" style="font-size: 12.5pt; font-weight: bold;">
         FORMULIR PEMINJAMAN ARSIP
       </div>
 
-      <!-- HEADER METADATA -->
-      <table class="pa-sheet-table">
+      <!-- HEADER METADATA (tanpa garis tabel sesuai template Srikandi) -->
+      <table class="pa-meta-table">
         <tr>
-          <td width="50%">Tanggal Pengajuan : <strong><?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></strong></td>
-          <td width="50%">Nomor Registrasi : <strong><?= esc($record['nomor_registrasi'] ?? '-'); ?></strong></td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong><?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari</strong></td>
+          <td width="50%">Tanggal Pengajuan : <?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
+          <td width="50%">
+            Nomor Registrasi : ${nomor_naskah}<br>
+            Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari
+          </td>
         </tr>
       </table>
 

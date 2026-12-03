@@ -5,19 +5,19 @@
   <title>Formulir Peminjaman Arsip <?= esc($record['nomor_registrasi'] ?? ''); ?></title>
   <style>
     @page {
-      margin: 9mm 15mm 9mm 15mm;
+      margin: 8mm 14mm 8mm 14mm;
     }
     body {
-      font-family: 'Times New Roman', Times, serif;
-      font-size: 9.8pt;
-      line-height: 1.32;
+      font-family: Arial, Helvetica, 'DejaVu Sans', sans-serif;
+      font-size: 9.2pt;
+      line-height: 1.28;
       color: #000000;
       margin: 0;
       padding: 0;
     }
     .kop-surat {
       width: 100%;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .kop-surat img {
       width: 100%;
@@ -26,43 +26,52 @@
     }
     .title-main {
       text-align: center;
-      font-size: 12pt;
+      font-size: 11.5pt;
       font-weight: bold;
-      text-decoration: underline;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+    }
+    table.meta-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+      border: none;
+    }
+    table.meta-tbl td {
+      border: none;
+      padding: 1.5px 2px;
+      vertical-align: top;
     }
     table.form-tbl {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
     table.form-tbl th,
     table.form-tbl td {
       border: 1px solid #000000;
-      padding: 4px 6px;
+      padding: 3.5px 6px;
       vertical-align: top;
     }
     table.form-tbl th {
-      background-color: #f1f5f9;
       text-align: center;
       font-weight: bold;
     }
     .sec-title {
       font-weight: bold;
-      font-size: 10pt;
-      margin: 7px 0 4px 0;
+      font-size: 9.5pt;
+      margin: 6px 0 3px 0;
     }
     .text-center {
       text-align: center;
     }
     .sig-space {
-      height: 46px;
-      line-height: 46px;
+      height: 44px;
+      line-height: 44px;
       text-align: center;
       margin: 2px 0;
     }
     .sig-img {
-      max-height: 44px;
+      max-height: 42px;
       max-width: 145px;
       width: auto;
       height: auto;
@@ -81,7 +90,7 @@ $record = $record ?? [];
 $jenisArr = $jenisArr ?? [];
 $items = $items ?? [];
 $kop = (string) ($kop ?? '');
-$cbMark = static fn (bool $checked): string => $checked ? '[v]' : '[ ]';
+$cbMark = static fn (bool $checked): string => $checked ? '[v]' : '[ &nbsp; ]';
 $opts = ArkabPinjamArsipHelper::JENIS_ARSIP_OPTIONS;
 $tuj = (string) ($record['tujuan_peminjaman'] ?? '');
 $kond = (string) ($record['kondisi_kembali'] ?? '');
@@ -95,48 +104,47 @@ $kond = (string) ($record['kondisi_kembali'] ?? '');
 
   <div class="title-main">FORMULIR PEMINJAMAN ARSIP</div>
 
-  <table class="form-tbl">
+  <table class="meta-tbl">
     <tr>
-      <td width="50%">Tanggal Pengajuan : <strong><?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></strong></td>
-      <td width="50%">Nomor Registrasi : <strong><?= esc($record['nomor_registrasi'] ?? '-'); ?></strong></td>
-    </tr>
-    <tr>
-      <td></td>
-      <td>Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong><?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari</strong></td>
+      <td width="50%">Tanggal Pengajuan : <?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
+      <td width="50%">
+        Nomor Registrasi : ${nomor_naskah}<br>
+        Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari
+      </td>
     </tr>
   </table>
 
   <div class="sec-title">A. IDENTITAS PEMINJAM</div>
   <table class="form-tbl">
     <tr>
-      <td width="24%">Nama Lengkap</td>
+      <td width="24%"><strong>Nama Lengkap</strong></td>
       <td width="3%" class="text-center">:</td>
-      <td><strong><?= esc($record['nama_peminjam'] ?? '-'); ?></strong></td>
+      <td><?= esc($record['nama_peminjam'] ?? '-'); ?></td>
     </tr>
     <tr>
-      <td>NIP</td>
+      <td><strong>NIP</strong></td>
       <td class="text-center">:</td>
       <td><?= esc(($record['nip_peminjam'] ?? '') ?: '-'); ?></td>
     </tr>
     <tr>
-      <td>Jabatan / Pangkat</td>
+      <td><strong>Jabatan / Pangkat</strong></td>
       <td class="text-center">:</td>
       <td><?= esc(($record['jabatan_pangkat'] ?? '') ?: '-'); ?></td>
     </tr>
     <tr>
-      <td>Unit Kerja</td>
+      <td><strong>Unit Kerja</strong></td>
       <td class="text-center">:</td>
       <td><?= esc(($record['unit_kerja'] ?? '') ?: '-'); ?></td>
     </tr>
     <tr>
-      <td>Tujuan Peminjaman</td>
+      <td><strong>Tujuan Peminjaman</strong></td>
       <td class="text-center">:</td>
       <td>
         <?= $cbMark($tuj === 'Kedinasan'); ?> Kedinasan &nbsp;&nbsp;
         <?= $cbMark($tuj === 'Penelitian'); ?> Penelitian &nbsp;&nbsp;
         <?= $cbMark($tuj === 'Layanan Publik'); ?> Layanan Publik &nbsp;&nbsp;
         <?= $cbMark($tuj === 'Lainnya'); ?> Lainnya: <?= $tuj === 'Lainnya' ? esc(($record['tujuan_lainnya'] ?? '') ?: '-') : '....................'; ?><br>
-        <strong>Uraian Keperluan:</strong> <?= esc(($record['uraian_keperluan'] ?? '') ?: '-'); ?>
+        Uraian Keperluan: <?= esc(($record['uraian_keperluan'] ?? '') ?: '-'); ?>
       </td>
     </tr>
   </table>
@@ -185,7 +193,7 @@ $kond = (string) ($record['kondisi_kembali'] ?? '');
 
   <div class="no-break">
     <div class="sec-title">D. PERNYATAAN TANGGUNG JAWAB &amp; PENGESAHAN</div>
-    <div style="margin-bottom: 5px; text-align: justify;">
+    <div style="margin-bottom: 5px; text-align: justify; font-style: italic;">
       Saya menyatakan bertanggung jawab penuh atas keutuhan, kerahasiaan, keamanan fisik maupun informasi arsip yang dipinjam, tidak mengalihmediakan/menggandakan tanpa izin, serta bersedia mengembalikan tepat waktu sesuai ketentuan kearsipan yang berlaku.
     </div>
     <table class="form-tbl text-center">
@@ -226,7 +234,7 @@ $kond = (string) ($record['kondisi_kembali'] ?? '');
   </div>
 
   <div class="no-break">
-    <div class="sec-title">E. CATATAN PENGEMBALIAN ARSIP <span style="font-weight: normal; font-size: 9pt;">(Diisi oleh Petugas saat Pengembalian)</span></div>
+    <div class="sec-title">E. CATATAN PENGEMBALIAN ARSIP <span style="font-weight: normal;">(Diisi oleh Petugas saat Pengembalian)</span></div>
     <table class="form-tbl">
       <tr>
         <td width="50%">
