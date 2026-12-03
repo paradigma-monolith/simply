@@ -468,6 +468,19 @@ $routes->post('/tata_naskah_dinas/template_naskah/simpan_naskah/(:num)', 'Arkab\
 $routes->get('/tata_naskah_dinas/template_naskah_list', 'Arkab\Ajax::template_naskah_list');
 $routes->delete('/tata_naskah_dinas/template_naskah/hapus_naskah/(:num)', 'Arkab\Crud::hapus_naskah/$1');
 
+// PINJAM ARSIP (Tata Naskah Dinas)
+$routes->get('/tata_naskah_dinas/pinjam_arsip', 'Arkab\PinjamArsip::index');
+$routes->get('/tata_naskah_dinas/pinjam_arsip/create', 'Arkab\PinjamArsip::create');
+$routes->post('/tata_naskah_dinas/pinjam_arsip/store', 'Arkab\PinjamArsip::store');
+$routes->get('/tata_naskah_dinas/pinjam_arsip/edit/(:num)', 'Arkab\PinjamArsip::edit/$1');
+$routes->post('/tata_naskah_dinas/pinjam_arsip/update/(:num)', 'Arkab\PinjamArsip::update/$1');
+$routes->get('/tata_naskah_dinas/pinjam_arsip/detail/(:num)', 'Arkab\PinjamArsip::detail/$1');
+$routes->get('/tata_naskah_dinas/pinjam_arsip/pdf/(:num)', 'Arkab\PinjamArsip::pdf/$1');
+$routes->get('/tata_naskah_dinas/pinjam_arsip/signatures/(:num)', 'Arkab\PinjamArsip::signatures/$1');
+$routes->post('/tata_naskah_dinas/pinjam_arsip/save_signature/(:num)', 'Arkab\PinjamArsip::saveSignature/$1');
+$routes->post('/tata_naskah_dinas/pinjam_arsip/pengembalian/(:num)', 'Arkab\PinjamArsip::savePengembalian/$1');
+$routes->post('/tata_naskah_dinas/pinjam_arsip/delete/(:num)', 'Arkab\PinjamArsip::delete/$1');
+
 
 // ROUTES FOR RELAXTIME
 $routes->get('/relaxtime/monitoring-anggaran', 'Relaxtime\MonitoringAnggaran::index');
