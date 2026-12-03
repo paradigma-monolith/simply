@@ -78,15 +78,45 @@ $statusBadgeMap = [
     cursor: crosshair;
     touch-action: none;
   }
+  .pa-card-header-flex {
+    gap: 10px;
+  }
   .pa-card-header-flex::before,
   .pa-card-header-flex::after {
     display: none !important;
     content: none !important;
   }
+  .pa-filter-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+  }
   .pa-filter-select {
-    min-width: 128px;
-    max-width: 185px;
-    font-size: 0.8rem;
+    width: auto !important;
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 160px;
+    height: calc(1.8125rem + 2px);
+    padding: 0.2rem 0.45rem;
+    font-size: 0.78rem;
+  }
+  #filterStatus,
+  #filterTahun {
+    max-width: 132px;
+  }
+  #filterTujuan {
+    max-width: 145px;
+  }
+  #filterJenis {
+    max-width: 165px;
+  }
+  @media (min-width: 992px) {
+    .pa-filter-toolbar {
+      flex-wrap: nowrap;
+    }
   }
   .pa-filter-select.is-filtered {
     border-color: #0d9488;
@@ -168,8 +198,8 @@ $statusBadgeMap = [
     </div>
 
     <div class="card shadow-sm" style="border-radius: 12px;">
-      <div class="card-header bg-white pa-card-header-flex d-flex flex-wrap justify-content-between align-items-center" style="gap: 10px;">
-        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+      <div class="card-header bg-white pa-card-header-flex d-flex flex-wrap flex-lg-nowrap justify-content-between align-items-center">
+        <div class="d-flex align-items-center flex-wrap flex-shrink-0" style="gap: 8px;">
           <h3 class="card-title float-none mb-0 font-weight-bold text-dark">
             <i class="fas fa-list mr-1 text-teal"></i> Daftar Peminjaman Arsip
           </h3>
@@ -178,7 +208,7 @@ $statusBadgeMap = [
           </span>
         </div>
 
-        <div class="d-flex flex-wrap align-items-center justify-content-end ml-auto" style="gap: 6px;">
+        <div class="pa-filter-toolbar">
           <select id="filterStatus" class="form-control form-control-sm pa-filter-select pa-live-filter" title="Filter Status">
             <option value="">Semua Status</option>
             <option value="Diajukan" <?= $statusFilter === 'Diajukan' ? 'selected' : ''; ?>>Diajukan</option>
@@ -200,14 +230,14 @@ $statusBadgeMap = [
             <?php endforeach; ?>
           </select>
 
-          <select id="filterTahun" class="form-control form-control-sm pa-filter-select pa-live-filter" style="min-width: 105px;" title="Filter Tahun">
+          <select id="filterTahun" class="form-control form-control-sm pa-filter-select pa-live-filter" title="Filter Tahun">
             <option value="">Semua Tahun</option>
             <?php foreach ($availableYears as $yrOpt) : ?>
               <option value="<?= esc($yrOpt); ?>" <?= $tahunFilter === (string) $yrOpt ? 'selected' : ''; ?>>Tahun: <?= esc($yrOpt); ?></option>
             <?php endforeach; ?>
           </select>
 
-          <button type="button" id="btnResetPaFilter" class="btn btn-outline-secondary btn-sm" style="display: none;" title="Reset Filter">
+          <button type="button" id="btnResetPaFilter" class="btn btn-outline-secondary btn-sm flex-shrink-0" style="display: none;" title="Reset Filter">
             <i class="fas fa-times mr-1"></i> Reset
           </button>
         </div>
