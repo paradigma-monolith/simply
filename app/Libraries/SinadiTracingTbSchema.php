@@ -15,6 +15,7 @@ class SinadiTracingTbSchema
     public const STATUS_DIAJUKAN = 'Diajukan';
     public const STATUS_ACC_BKK = 'ACC BKK';
     public const LEGACY_STATUS_PERBAIKAN = 'Perbaikan BKK';
+    public const KATEGORI_WAJIB = 'Wajib';
 
     public const ALLOWED_DOKUMEN_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg'];
 
@@ -670,5 +671,93 @@ class SinadiTracingTbSchema
             self::STATUS_DIAJUKAN        => 'badge-primary',
             self::STATUS_ACC_BKK         => 'badge-success',
         ];
+    }
+
+    /**
+     * Peta dokumen bersifat 'Wajib' yang harus terpenuhi sebelum pengajuan verifikasi BKK.
+     */
+    public static function getRequiredDokumenMap(): array
+    {
+        return array_filter(
+            self::getDokumenMap(),
+            static fn (array $meta): bool => ($meta['kategori_wajib'] ?? '') === self::KATEGORI_WAJIB
+        );
+    }
+
+    /**
+     * Periksa kelengkapan seluruh isian dan dokumen yang bersifat wajib sebelum diajukan verifikasi.
+     */
+    public static function findMissingRequiredItems(
+        array $record,
+        array $dokumenIndexed,
+        bool $hasTtdOverride = false,
+        array $pendingDocCodes = []
+    ): array {
+        $missingFields = [];
+        if (trim((string) ($record['lokus'] ?? '')) === '') {
+            $missingFields[] = 'Lokus Kegiatan';
+        }
+        if (trim((string) ($record['instansi'] ?? '')) === '') {
+            $missingFields[] = 'Balai / Besar / Loka Kekarantinaan Kesehatan';
+        }
+        if (trim((string) ($record['tanggal_kegiatan'] ?? '')) === '') {
+            $missingFields[] = 'Tanggal Kegiatan';
+        }
+        if (trim((string) ($record['nama_pengaju_ttd'] ?? '')) === '') {
+            $missingFields[] = 'Nama Pengaju';
+        }
+        if (!$hasTtdOverride && empty($record['ttd_pengaju'])) {
+            $missingFields[] = 'Tanda Tangan Pengaju';
+        }
+
+        $pendingLookup = array_flip(array_map('strval', $pendingDocCodes));
+        $missingDocs = [];
+        foreach (self::getRequiredDokumenMap() as $kode => $meta) {
+            $hasUploaded = !empty($dokumenIndexed[$kode]['nama_file']);
+            $hasPending = isset($pendingLookup[(string) $kode]);
+            if (!$hasUploaded && !$hasPending) {
+                $missingDocs[] = [
+                    'kode_dokumen' => $kode,
+                    'kode_akun'    => $meta['kode_akun'],
+                    'nama_dokumen' => $meta['nama_dokumen'],
+                ];
+            }
+        }
+
+        return [
+            'has_missing'    => !empty($missingFields) || !empty($missingDocs),
+            'missing_fields' => $missingFields,
+            'missing_docs'   => $missingDocs,
+        ];
+    }
+
+    /**
+     * Format pesan ringkas daftar isian & dokumen wajib yang belum lengkap.
+     */
+    public static function formatMissingItemsMessage(array $missing, int $maxDocs = 6): string
+    {
+        $parts = [];
+        if (!empty($missing['missing_fields'])) {
+            $parts[] = 'Isian wajib belum lengkap: ' . implode(', ', $missing['missing_fields']) . '.';
+        }
+        if (!empty($missing['missing_docs'])) {
+            $docs = $missing['missing_docs'];
+            $totalDocs = count($docs);
+            $shown = array_slice($docs, 0, max(1, $maxDocs));
+            $labels = array_map(
+                static fn (array $d): string => '[' . $d['kode_akun'] . '] ' . $d['nama_dokumen'],
+                $shown
+            );
+            $docText = 'Dokumen wajib belum diunggah (' . $totalDocs . ' item): ' . implode('; ', $labels);
+            if ($totalDocs > count($shown)) {
+                $docText .= '; serta ' . ($totalDocs - count($shown)) . ' dokumen wajib lainnya';
+            }
+            $parts[] = $docText . '.';
+        }
+
+        if (empty($parts)) {
+            return '';
+        }
+        return implode(' ', $parts) . ' Silakan lengkapi terlebih dahulu, atau gunakan Simpan Draft.';
     }
 }

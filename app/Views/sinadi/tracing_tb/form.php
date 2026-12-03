@@ -11,6 +11,8 @@ $namaPengajuTtdVal = (string) ($record['nama_pengaju_ttd'] ?? ($ctx['nama'] ?? '
 $tglTtdPengajuVal = (string) ($record['tgl_ttd_pengaju'] ?? date('Y-m-d'));
 $totalDokumenAll = 0;
 $uploadedCountInit = 0;
+$wajibTotalAll = 0;
+$wajibUploadedInit = 0;
 $akunDocCounts = [];
 foreach ($accounts as $kodeAk => $ak) {
     $akunTotal = 0;
@@ -21,9 +23,16 @@ foreach ($accounts as $kodeAk => $ak) {
         }
         $akunTotal++;
         $totalDokumenAll++;
+        $isWajib = ($d['kategori'] ?? '') === \App\Libraries\SinadiTracingTbSchema::KATEGORI_WAJIB;
+        if ($isWajib) {
+            $wajibTotalAll++;
+        }
         if (!empty($dokumenMap[$d['kode']]['nama_file'])) {
             $uploadedCountInit++;
             $akunUp++;
+            if ($isWajib) {
+                $wajibUploadedInit++;
+            }
         }
     }
     $akunDocCounts[$kodeAk] = ['uploaded' => $akunUp, 'total' => $akunTotal];
@@ -151,6 +160,10 @@ $tabShortNames = [
   .doc-row-radiografer.is-muted {
     opacity: 0.5;
     background-color: #f8fafc;
+  }
+  .doc-row.tb-doc-missing {
+    background-color: #fff5f5 !important;
+    outline: 1px solid #f5c6cb;
   }
   .tb-akun-tabs .nav-link {
     padding: 0.5rem 0.85rem;
@@ -497,7 +510,9 @@ $tabShortNames = [
                       ?>
                         <tr class="doc-row <?= $isRadioDoc ? 'doc-row-radiografer' . ($nonRadiografer ? ' is-muted' : '') : ''; ?>"
                             data-kode="<?= esc($kodeDok); ?>"
-                            data-akun="<?= esc($kodeAkun); ?>">
+                            data-akun="<?= esc($kodeAkun); ?>"
+                            data-wajib="<?= $kat === \App\Libraries\SinadiTracingTbSchema::KATEGORI_WAJIB ? '1' : '0'; ?>"
+                            data-nama="<?= esc($doc['nama']); ?>">
                           <td class="text-center text-muted"><?= $docNo++; ?></td>
                           <td><span class="badge <?= $katBadge; ?>"><?= esc($kat); ?></span></td>
                           <td><?= esc($doc['nama']); ?></td>
@@ -642,6 +657,8 @@ $tabShortNames = [
           <span class="d-none d-sm-inline">&bull;</span>
           <span>Terunggah: <strong class="text-info"><span class="counter-uploaded-copy"><?= $uploadedCountInit; ?></span>/<?= $totalDokumenAll; ?></strong></span>
           <span class="d-none d-sm-inline">&bull;</span>
+          <span>Dokumen Wajib: <strong id="footerWajibStatus" class="<?= $wajibUploadedInit >= $wajibTotalAll ? 'text-success' : 'text-danger'; ?>"><span id="counterWajibDocs"><?= $wajibUploadedInit; ?></span>/<?= $wajibTotalAll; ?></strong></span>
+          <span class="d-none d-sm-inline">&bull;</span>
           <span>TTD: <strong id="footerTtdStatus" class="<?= $hasSavedTtd ? 'text-success' : 'text-warning'; ?>"><?= $hasSavedTtd ? 'Siap' : 'Belum'; ?></strong></span>
         </div>
         <div class="d-flex flex-wrap" style="gap: 6px;">
@@ -773,6 +790,14 @@ $tabShortNames = [
       $('.grand-total-text').text(formattedGrand);
     }
 
+    function isDocFilled($row) {
+      var kode = $row.data('kode');
+      var hasServerFile = $('#status_' + kode).find('.btn-preview-doc, .badge-doc-ready').length > 0;
+      var inputEl = document.getElementById('file_' + kode);
+      var hasLocalFile = !!(inputEl && inputEl.files && inputEl.files.length > 0);
+      return hasServerFile || hasLocalFile;
+    }
+
     function updateUploadedCounters() {
       var totalCount = 0;
       $('.akun-doc-badge').each(function() {
@@ -785,6 +810,19 @@ $tabShortNames = [
         totalCount += countAkun;
       });
       $('#counterUploadedDocs, .counter-uploaded-copy').text(totalCount);
+
+      var wajibTotal = $('.doc-row[data-wajib="1"]').length;
+      var wajibFilled = 0;
+      $('.doc-row[data-wajib="1"]').each(function() {
+        if (isDocFilled($(this))) {
+          wajibFilled++;
+          $(this).removeClass('tb-doc-missing');
+        }
+      });
+      $('#counterWajibDocs').text(wajibFilled);
+      $('#footerWajibStatus')
+        .toggleClass('text-success', wajibTotal > 0 && wajibFilled >= wajibTotal)
+        .toggleClass('text-danger', wajibFilled < wajibTotal);
     }
 
     $(document).on('input change', '.calc-trigger', recalcAll);
@@ -1008,20 +1046,6 @@ $tabShortNames = [
         return;
       }
 
-      var formEl = document.getElementById('formTracingTb');
-      if (!formEl.checkValidity()) {
-        var firstInvalid = formEl.querySelector(':invalid');
-        if (firstInvalid) {
-          var pane = firstInvalid.closest('.tab-pane');
-          if (pane && !pane.classList.contains('active')) {
-            var tabLink = document.querySelector('#tracingAkunTabs a[href="#' + pane.id + '"]');
-            if (tabLink) $(tabLink).tab('show');
-          }
-        }
-        formEl.reportValidity();
-        return;
-      }
-
       var hasDrawnTtd = !!(sigPadPengaju && !sigPadPengaju.isEmpty());
       if (hasDrawnTtd) {
         $('#ttd_pengaju').val(sigPadPengaju.toDataURL('image/png'));
@@ -1029,17 +1053,74 @@ $tabShortNames = [
       } else {
         $('#ttd_pengaju').val('');
       }
-
       var hasValidTtd = hasDrawnTtd || (hasSavedTtd && $('#hapus_ttd_pengaju').val() !== '1');
-      if (actionType === 'ajukan' && !hasValidTtd) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'Tanda Tangan Belum Diisi',
-          text: 'Silakan bubuhkan tanda tangan pengaju terlebih dahulu sebelum mengajukan verifikasi.'
-        }).then(function() {
-          $('html, body').animate({ scrollTop: $('#cardTtdPengaju').offset().top - 70 }, 220);
+
+      if (actionType === 'ajukan') {
+        var formEl = document.getElementById('formTracingTb');
+        if (!formEl.checkValidity()) {
+          var firstInvalid = formEl.querySelector(':invalid');
+          if (firstInvalid) {
+            var pane = firstInvalid.closest('.tab-pane');
+            if (pane && !pane.classList.contains('active')) {
+              var tabLink = document.querySelector('#tracingAkunTabs a[href="#' + pane.id + '"]');
+              if (tabLink) $(tabLink).tab('show');
+            }
+          }
+          formEl.reportValidity();
+          return;
+        }
+
+        if (!hasValidTtd) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Tanda Tangan Belum Diisi',
+            text: 'Silakan bubuhkan tanda tangan pengaju terlebih dahulu sebelum mengajukan verifikasi, atau pilih Simpan Draft.'
+          }).then(function() {
+            $('html, body').animate({ scrollTop: $('#cardTtdPengaju').offset().top - 70 }, 220);
+          });
+          return;
+        }
+
+        var missingDocs = [];
+        var firstMissingRow = null;
+        $('.doc-row').removeClass('tb-doc-missing');
+        $('.doc-row[data-wajib="1"]').each(function() {
+          var $row = $(this);
+          if (!isDocFilled($row)) {
+            $row.addClass('tb-doc-missing');
+            if (!firstMissingRow) firstMissingRow = this;
+            missingDocs.push('[' + $row.data('akun') + '] ' + $row.data('nama'));
+          }
         });
-        return;
+
+        if (missingDocs.length > 0) {
+          var maxShow = 6;
+          var listHtml = '<ul class="text-left small mb-2 pl-3">' +
+            missingDocs.slice(0, maxShow).map(function(txt) {
+              return '<li>' + escHtml(txt) + '</li>';
+            }).join('') +
+            '</ul>';
+          if (missingDocs.length > maxShow) {
+            listHtml += '<p class="text-muted small mb-1">...dan <strong>' + (missingDocs.length - maxShow) + '</strong> dokumen wajib lainnya.</p>';
+          }
+          listHtml += '<p class="small mb-0">Silakan unggah dokumen wajib tersebut atau klik <strong>Simpan Draft</strong> terlebih dahulu.</p>';
+
+          Swal.fire({
+            icon: 'warning',
+            title: 'Dokumen Wajib Belum Lengkap (' + missingDocs.length + ')',
+            html: listHtml
+          }).then(function() {
+            if (firstMissingRow) {
+              var pane = firstMissingRow.closest('.tab-pane');
+              if (pane && !pane.classList.contains('active')) {
+                var tabLink = document.querySelector('#tracingAkunTabs a[href="#' + pane.id + '"]');
+                if (tabLink) $(tabLink).tab('show');
+              }
+              $('html, body').animate({ scrollTop: $(firstMissingRow).offset().top - 110 }, 240);
+            }
+          });
+          return;
+        }
       }
 
       $('#tracingUploadTitle').text('Menyimpan Data Tracing TB...');
@@ -1061,10 +1142,18 @@ $tabShortNames = [
         }
       });
 
+      var deferAjukanAfterUploads = (actionType === 'ajukan' && pendingFiles.length > 0);
+      if (deferAjukanAfterUploads) {
+        $('#submit_action').val('draft');
+      }
+
       var metaFormData = new FormData();
-      $(formEl).serializeArray().forEach(function(pair) {
+      $(document.getElementById('formTracingTb')).serializeArray().forEach(function(pair) {
         metaFormData.append(pair.name, pair.value);
       });
+      if (deferAjukanAfterUploads) {
+        $('#submit_action').val(actionType);
+      }
 
       $('#tracingUploadStatus').text('Menyimpan identitas kegiatan & rincian anggaran...');
       $('#tracingUploadBar').css('width', '20%');
@@ -1091,7 +1180,7 @@ $tabShortNames = [
           $('#tracingUploadTitle').text('Mengunggah Dokumen...');
           for (var i = 0; i < pendingFiles.length; i++) {
             var item = pendingFiles[i];
-            var pct = Math.round(25 + ((i + 1) / pendingFiles.length) * 70);
+            var pct = Math.round(25 + ((i + 1) / pendingFiles.length) * 65);
             $('#tracingUploadStatus').text('Mengunggah file ' + (i + 1) + ' dari ' + pendingFiles.length + ': ' + item.file.name);
             $('#tracingUploadBar').css('width', pct + '%');
             try {
@@ -1109,28 +1198,57 @@ $tabShortNames = [
           }
         }
 
-        $('#tracingUploadBar').css('width', '100%');
-        $('#tracingUploadOverlay').removeClass('show');
-
         if (uploadErrors.length > 0) {
+          $('#tracingUploadBar').css('width', '100%');
+          $('#tracingUploadOverlay').removeClass('show');
           Swal.fire({
             icon: 'warning',
-            title: 'Data Tersimpan dengan Catatan',
+            title: 'Data Tersimpan sebagai Draft dengan Catatan',
             html: 'Data berhasil disimpan, namun sebagian file gagal diunggah:<br><small>' + escHtml(uploadErrors.join(' | ')) + '</small>'
           }).then(function() {
             window.location.href = res.edit_url;
           });
-        } else {
-          Swal.fire({
-            icon: 'success',
-            title: 'Berhasil',
-            text: res.message,
-            timer: 1400,
-            showConfirmButton: false
-          }).then(function() {
-            window.location.href = res.redirect_url;
-          });
+          return;
         }
+
+        var finalMessage = res.message;
+        var finalRedirect = res.redirect_url;
+
+        if (deferAjukanAfterUploads) {
+          $('#tracingUploadTitle').text('Mengajukan Verifikasi...');
+          $('#tracingUploadStatus').text('Memvalidasi kelengkapan wajib & mengajukan verifikasi BKK...');
+          $('#tracingUploadBar').css('width', '95%');
+          try {
+            var ajukanRes = await $.ajax({
+              url: '/sinadi/tracing-tb/ajukan/' + savedId,
+              type: 'POST',
+              dataType: 'json'
+            });
+            if (ajukanRes && ajukanRes.status === 'success') {
+              finalMessage = ajukanRes.message || finalMessage;
+              finalRedirect = ajukanRes.redirect_url || finalRedirect;
+            }
+          } catch (ajErr) {
+            $('#tracingUploadOverlay').removeClass('show');
+            var ajMsg = (ajErr.responseJSON && ajErr.responseJSON.message) ? ajErr.responseJSON.message : 'Gagal mengajukan verifikasi.';
+            Swal.fire('Belum Dapat Diajukan', ajMsg, 'warning').then(function() {
+              window.location.href = res.edit_url;
+            });
+            return;
+          }
+        }
+
+        $('#tracingUploadBar').css('width', '100%');
+        $('#tracingUploadOverlay').removeClass('show');
+        Swal.fire({
+          icon: 'success',
+          title: 'Berhasil',
+          text: finalMessage,
+          timer: 1400,
+          showConfirmButton: false
+        }).then(function() {
+          window.location.href = finalRedirect;
+        });
       }).fail(function(xhr) {
         $('#tracingUploadOverlay').removeClass('show');
         var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Terjadi kesalahan saat menyimpan data.';

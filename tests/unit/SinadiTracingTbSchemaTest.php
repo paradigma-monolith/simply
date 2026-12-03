@@ -124,4 +124,60 @@ final class SinadiTracingTbSchemaTest extends TestCase
         $this->assertTrue(SinadiTracingTbSchema::isPerbaikanStatus('Perbaikan BKK'));
         $this->assertFalse(SinadiTracingTbSchema::isPerbaikanStatus('Draft'));
     }
+
+    public function testRequiredDokumenMapAndValidationForSubmitVsDraft(): void
+    {
+        $requiredMap = SinadiTracingTbSchema::getRequiredDokumenMap();
+        $this->assertCount(26, $requiredMap);
+        $this->assertArrayNotHasKey('522151_kuitansi_radiografer', $requiredMap);
+        $this->assertArrayNotHasKey('521211_suket_umkm', $requiredMap);
+        $this->assertArrayNotHasKey('521211_bukti_transfer_pic', $requiredMap);
+
+        // Missing fields + missing docs
+        $missing = SinadiTracingTbSchema::findMissingRequiredItems(
+            ['lokus' => 'Desa Mundu', 'instansi' => '', 'tanggal_kegiatan' => '', 'nama_pengaju_ttd' => ''],
+            []
+        );
+        $this->assertTrue($missing['has_missing']);
+        $this->assertSame(
+            ['Balai / Besar / Loka Kekarantinaan Kesehatan', 'Tanggal Kegiatan', 'Nama Pengaju', 'Tanda Tangan Pengaju'],
+            $missing['missing_fields']
+        );
+        $this->assertCount(26, $missing['missing_docs']);
+        $msg = SinadiTracingTbSchema::formatMissingItemsMessage($missing);
+        $this->assertStringContainsString('Simpan Draft', $msg);
+
+        // Pending codes satisfy requirement before upload loop finishes
+        $allRequiredCodes = array_keys($requiredMap);
+        $completeWithPending = SinadiTracingTbSchema::findMissingRequiredItems(
+            [
+                'lokus'            => 'Desa Mundu',
+                'instansi'         => SinadiTracingTbSchema::DEFAULT_INSTANSI,
+                'tanggal_kegiatan' => '2026-12-03',
+                'nama_pengaju_ttd' => 'Petugas Uji',
+                'ttd_pengaju'      => 'data:image/png;base64,abc',
+            ],
+            [],
+            false,
+            $allRequiredCodes
+        );
+        $this->assertFalse($completeWithPending['has_missing']);
+
+        // Uploaded documents satisfy requirement without pending codes
+        $uploadedMap = [];
+        foreach ($allRequiredCodes as $kode) {
+            $uploadedMap[$kode] = ['nama_file' => $kode . '.pdf'];
+        }
+        $completeUploaded = SinadiTracingTbSchema::findMissingRequiredItems(
+            [
+                'lokus'            => 'Desa Mundu',
+                'instansi'         => SinadiTracingTbSchema::DEFAULT_INSTANSI,
+                'tanggal_kegiatan' => '2026-12-03',
+                'nama_pengaju_ttd' => 'Petugas Uji',
+            ],
+            $uploadedMap,
+            true
+        );
+        $this->assertFalse($completeUploaded['has_missing']);
+    }
 }

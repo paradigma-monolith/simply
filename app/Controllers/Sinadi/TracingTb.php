@@ -515,8 +515,8 @@ class TracingTb extends BaseController
         $nonRadiografer = (int) ($this->request->getPost('non_radiografer') ? 1 : 0);
         $submitAction = trim((string) ($this->request->getPost('submit_action') ?? 'draft'));
 
-        if ($lokus === '' || $tanggalKegiatan === '') {
-            $errMsg = 'Lokus dan Tanggal Kegiatan wajib diisi.';
+        if ($lokus === '') {
+            $errMsg = 'Lokus Kegiatan wajib diisi.';
             if ($isAjax) {
                 return $this->response->setStatusCode(422)->setJSON(['status' => 'error', 'message' => $errMsg]);
             }
@@ -545,12 +545,41 @@ class TracingTb extends BaseController
         $hasNewTtd = ($ttdPengajuBaru !== '' && strpos($ttdPengajuBaru, 'data:image/') === 0);
         $hasExistingTtd = (!$hapusTtdPengaju && !empty($existing['ttd_pengaju']));
 
-        if ($submitAction === 'ajukan' && !$hasNewTtd && !$hasExistingTtd) {
-            $errMsg = 'Tanda tangan pengaju wajib diisi sebelum mengajukan verifikasi.';
-            if ($isAjax) {
-                return $this->response->setStatusCode(422)->setJSON(['status' => 'error', 'message' => $errMsg]);
+        $files = $this->request->getFiles();
+        $multipartDocCodes = [];
+        if (!empty($files['dokumen']) && is_array($files['dokumen'])) {
+            foreach ($files['dokumen'] as $kodeDok => $fileObj) {
+                if ($fileObj && $fileObj->getError() === UPLOAD_ERR_OK) {
+                    $multipartDocCodes[] = (string) $kodeDok;
+                }
             }
-            return redirect()->back()->withInput()->with('error', $errMsg);
+        }
+
+        if ($submitAction === 'ajukan') {
+            $existingDocs = $id > 0 ? $this->getDokumenIndexed($id) : [];
+            $candidateRecord = [
+                'lokus'            => $lokus,
+                'instansi'         => $instansi,
+                'tanggal_kegiatan' => $tanggalKegiatan,
+                'nama_pengaju_ttd' => $namaPengajuTtd,
+            ];
+            $missing = SinadiTracingTbSchema::findMissingRequiredItems(
+                $candidateRecord,
+                $existingDocs,
+                $hasNewTtd || $hasExistingTtd,
+                $multipartDocCodes
+            );
+            if ($missing['has_missing']) {
+                $errMsg = SinadiTracingTbSchema::formatMissingItemsMessage($missing);
+                if ($isAjax) {
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'status'  => 'error',
+                        'message' => $errMsg,
+                        'missing' => $missing,
+                    ]);
+                }
+                return redirect()->back()->withInput()->with('error', $errMsg);
+            }
         }
 
         $postAnggaran = $this->request->getPost('anggaran');
@@ -574,7 +603,7 @@ class TracingTb extends BaseController
         $payload = [
             'lokus'                  => $lokus,
             'instansi'               => $instansi !== '' ? $instansi : SinadiTracingTbSchema::DEFAULT_INSTANSI,
-            'tanggal_kegiatan'       => $tanggalKegiatan,
+            'tanggal_kegiatan'       => $tanggalKegiatan !== '' ? $tanggalKegiatan : null,
             'kode_kegiatan'          => $kodeKegiatan !== '' ? $kodeKegiatan : SinadiTracingTbSchema::DEFAULT_KODE_KEGIATAN,
             'nama_kegiatan'          => $namaKegiatan !== '' ? $namaKegiatan : SinadiTracingTbSchema::DEFAULT_NAMA_KEGIATAN,
             'non_radiografer'        => $nonRadiografer,
@@ -584,7 +613,7 @@ class TracingTb extends BaseController
             'total_belanja_bahan'    => $rincian['subtotals']['521211'],
             'total_anggaran'         => $rincian['grand_total'],
             'catatan_pengaju'        => $catatanPengaju,
-            'nama_pengaju_ttd'       => $namaPengajuTtd !== '' ? $namaPengajuTtd : $ctx['nama'],
+            'nama_pengaju_ttd'       => $namaPengajuTtd !== '' ? $namaPengajuTtd : ($existing ? '' : $ctx['nama']),
             'tgl_ttd_pengaju'        => $tglTtdPengaju !== '' ? $tglTtdPengaju : date('Y-m-d'),
             'status_pengajuan'       => $statusPengajuan,
             'updated_by'             => $ctx['id_user'],
@@ -617,7 +646,6 @@ class TracingTb extends BaseController
 
         // Fallback: proses file yang ikut terkirim langsung via multipart POST (non-AJAX)
         $uploadedWarnings = [];
-        $files = $this->request->getFiles();
         if (!empty($files['dokumen']) && is_array($files['dokumen'])) {
             $catalog = SinadiTracingTbSchema::getDokumenMap();
             foreach ($files['dokumen'] as $kodeDok => $fileObj) {
@@ -1062,14 +1090,28 @@ class TracingTb extends BaseController
     public function ajukan($id)
     {
         $ctx = $this->getUserContext();
+        $isAjax = $this->request->isAJAX();
         $row = $this->tracingTbModel->find((int) $id);
         if (!$row || !$this->canEditRecord($row, $ctx)) {
-            return redirect()->to('/sinadi/tracing-tb')->with('error', 'Data tidak dapat diajukan.');
+            $errMsg = 'Data tidak dapat diajukan.';
+            if ($isAjax) {
+                return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => $errMsg]);
+            }
+            return redirect()->to('/sinadi/tracing-tb')->with('error', $errMsg);
         }
 
-        if (empty($row['ttd_pengaju'])) {
+        $missing = SinadiTracingTbSchema::findMissingRequiredItems($row, $this->getDokumenIndexed((int) $id));
+        if ($missing['has_missing']) {
+            $errMsg = SinadiTracingTbSchema::formatMissingItemsMessage($missing);
+            if ($isAjax) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status'  => 'error',
+                    'message' => $errMsg,
+                    'missing' => $missing,
+                ]);
+            }
             return redirect()->to('/sinadi/tracing-tb/edit/' . (int) $id)
-                ->with('error', 'Silakan lengkapi tanda tangan pengaju terlebih dahulu sebelum mengajukan verifikasi.');
+                ->with('error', $errMsg);
         }
 
         $update = [
@@ -1081,8 +1123,18 @@ class TracingTb extends BaseController
         }
 
         $this->tracingTbModel->update((int) $id, $update);
+        $msg = 'Pengajuan Tracing TB berhasil dikirim untuk verifikasi BKK.';
+        if ($isAjax) {
+            return $this->response->setJSON([
+                'status'           => 'success',
+                'id_tracing_tb'    => (int) $id,
+                'status_pengajuan' => SinadiTracingTbSchema::STATUS_DIAJUKAN,
+                'message'          => $msg,
+                'redirect_url'     => base_url('sinadi/tracing-tb/detail/' . (int) $id),
+            ]);
+        }
         return redirect()->to('/sinadi/tracing-tb/detail/' . (int) $id)
-            ->with('pesan', 'Pengajuan Tracing TB berhasil dikirim untuk verifikasi BKK.');
+            ->with('pesan', $msg);
     }
 
     /**

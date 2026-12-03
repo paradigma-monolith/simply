@@ -14,7 +14,8 @@ $nonRadiografer = !empty($record['non_radiografer']);
 $canVerifyBkk = !empty($canVerifyBkk);
 $badgeMap = SinadiTracingTbSchema::getStatusBadgeMap();
 $badgeCls = $badgeMap[$statusPengajuan] ?? 'badge-secondary';
-$uploadableMap = \App\Libraries\SinadiTracingTbSchema::getDokumenMap();
+$uploadableMap = SinadiTracingTbSchema::getDokumenMap();
+$missingAjukan = SinadiTracingTbSchema::findMissingRequiredItems($record, $dokumenMap);
 $uploadedDocsCount = 0;
 foreach ($dokumenMap as $kodeDm => $dmRow) {
     if (isset($uploadableMap[$kodeDm]) && !empty($dmRow['nama_file'])) {
@@ -59,11 +60,17 @@ foreach ($dokumenMap as $kodeDm => $dmRow) {
           </a>
         <?php endif; ?>
         <?php if ($canEdit && SinadiTracingTbSchema::isEditableStatus($statusPengajuan)) : ?>
-          <form action="/sinadi/tracing-tb/ajukan/<?= $idRecord; ?>" method="post" class="d-inline">
-            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Ajukan data ini untuk diverifikasi oleh Verifikator BKK?')">
+          <?php if (empty($missingAjukan['has_missing'])) : ?>
+            <form action="/sinadi/tracing-tb/ajukan/<?= $idRecord; ?>" method="post" class="d-inline">
+              <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Ajukan data ini untuk diverifikasi oleh Verifikator BKK?')">
+                <i class="fas fa-paper-plane mr-1"></i> Ajukan Verifikasi
+              </button>
+            </form>
+          <?php else : ?>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="alert(<?= esc(json_encode(SinadiTracingTbSchema::formatMissingItemsMessage($missingAjukan)), 'attr'); ?>)" title="Lengkapi isian dan dokumen wajib terlebih dahulu sebelum mengajukan verifikasi">
               <i class="fas fa-paper-plane mr-1"></i> Ajukan Verifikasi
             </button>
-          </form>
+          <?php endif; ?>
         <?php endif; ?>
         <a href="/sinadi/tracing-tb/pdf/<?= $idRecord; ?>" class="btn btn-danger btn-sm">
           <i class="fas fa-file-pdf mr-1"></i> Download PDF
