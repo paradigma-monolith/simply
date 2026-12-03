@@ -40,23 +40,23 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
   .pa-meta-table {
     width: 100%;
     border-collapse: collapse;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     border: none;
   }
   .pa-meta-table td {
     border: none;
-    padding: 2px 4px;
+    padding: 1.5px 2px;
     vertical-align: top;
   }
   .pa-sheet-table {
     width: 100%;
     border-collapse: collapse;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .pa-sheet-table th,
   .pa-sheet-table td {
     border: 1px solid #000000;
-    padding: 5px 8px;
+    padding: 4px 7px;
     vertical-align: top;
   }
   .pa-sheet-table th {
@@ -71,13 +71,13 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
   }
   .pa-sec-title {
     font-weight: bold;
-    margin: 12px 0 6px 0;
-    font-size: 11pt;
+    margin: 9px 0 4px 0;
+    font-size: 10pt;
   }
   .pa-sig-slot {
-    height: 70px;
-    margin: 6px auto;
-    max-width: 210px;
+    height: 54px;
+    margin: 4px auto;
+    max-width: 190px;
     border: 1px dashed #cbd5e1;
     border-radius: 6px;
     display: flex;
@@ -85,15 +85,18 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
     justify-content: center;
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
-    padding: 3px;
+    padding: 2px;
+  }
+  .pa-sig-slot.has-sig {
+    border-color: transparent;
   }
   .pa-sig-slot:hover {
     border-color: #0d9488;
     background-color: #f0fdfa;
   }
   .pa-sig-slot img {
-    max-height: 60px;
-    max-width: 195px;
+    max-height: 50px;
+    max-width: 180px;
     width: auto;
     height: auto;
     display: block;
@@ -157,7 +160,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
         </div>
       <?php endif; ?>
 
-      <div class="text-center mb-3" style="font-size: 12.5pt; font-weight: bold;">
+      <div class="text-center mb-2" style="font-size: 12pt; font-weight: bold;">
         FORMULIR PEMINJAMAN ARSIP
       </div>
 
@@ -171,11 +174,20 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
       ?>
       <table class="pa-meta-table">
         <tr>
-          <td width="50%">Tanggal Pengajuan : <?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
-          <td width="50%">
-            Nomor Registrasi : <?= $displayNomorDetail; ?><br>
-            Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari
-          </td>
+          <td width="19%">Tanggal Pengajuan</td>
+          <td width="2%">:</td>
+          <td width="29%"><?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
+          <td width="18%">Nomor Registrasi</td>
+          <td width="2%">:</td>
+          <td width="30%"><?= $displayNomorDetail; ?></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>Batas Waktu</td>
+          <td>:</td>
+          <td><?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari</td>
         </tr>
       </table>
 
@@ -263,7 +275,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
 
       <!-- D. PERNYATAAN TANGGUNG JAWAB & PENGESAHAN -->
       <div class="pa-sec-title">D. PERNYATAAN TANGGUNG JAWAB &amp; PENGESAHAN</div>
-      <p style="margin-bottom: 8px; text-align: justify;">
+      <p style="margin-bottom: 6px; text-align: justify; font-style: italic;">
         <?= esc($pernyataanDetail); ?>
       </p>
       <table class="pa-sheet-table text-center">
@@ -271,7 +283,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
           <td width="33.33%">
             Menyetujui,<br>
             Pimpinan Unit Kearsipan / Atasan
-            <div class="pa-sig-slot" data-role="pimpinan" data-label="Menyetujui — Pimpinan Unit Kearsipan / Atasan" data-name="<?= esc($record['pimpinan_nama'] ?? '', 'attr'); ?>" data-nip="<?= esc($record['pimpinan_nip'] ?? '', 'attr'); ?>">
+            <div class="pa-sig-slot <?= !empty($record['pimpinan_ttd']) ? 'has-sig' : ''; ?>" data-role="pimpinan" data-label="Menyetujui — Pimpinan Unit Kearsipan / Atasan" data-name="<?= esc($record['pimpinan_nama'] ?? '', 'attr'); ?>" data-nip="<?= esc($record['pimpinan_nip'] ?? '', 'attr'); ?>">
               <?php if (!empty($record['pimpinan_ttd'])) : ?>
                 <img src="<?= esc($record['pimpinan_ttd'], 'attr'); ?>" alt="TTD Pimpinan">
               <?php else : ?>
@@ -283,7 +295,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
           </td>
           <td width="33.33%">
             Petugas Layanan / Arsiparis,<br>&nbsp;
-            <div class="pa-sig-slot" data-role="petugas" data-label="Petugas Layanan / Arsiparis" data-name="<?= esc($record['petugas_nama'] ?? '', 'attr'); ?>" data-nip="<?= esc($record['petugas_nip'] ?? '', 'attr'); ?>">
+            <div class="pa-sig-slot <?= !empty($record['petugas_ttd']) ? 'has-sig' : ''; ?>" data-role="petugas" data-label="Petugas Layanan / Arsiparis" data-name="<?= esc($record['petugas_nama'] ?? '', 'attr'); ?>" data-nip="<?= esc($record['petugas_nip'] ?? '', 'attr'); ?>">
               <?php if (!empty($record['petugas_ttd'])) : ?>
                 <img src="<?= esc($record['petugas_ttd'], 'attr'); ?>" alt="TTD Petugas">
               <?php else : ?>
@@ -295,7 +307,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
           </td>
           <td width="33.33%">
             Peminjam / Pemohon,<br>&nbsp;
-            <div class="pa-sig-slot" data-role="peminjam" data-label="Peminjam / Pemohon" data-name="<?= esc($record['nama_peminjam'] ?? '', 'attr'); ?>" data-nip="<?= esc($record['nip_peminjam'] ?? '', 'attr'); ?>">
+            <div class="pa-sig-slot <?= !empty($record['peminjam_ttd']) ? 'has-sig' : ''; ?>" data-role="peminjam" data-label="Peminjam / Pemohon" data-name="<?= esc($record['nama_peminjam'] ?? '', 'attr'); ?>" data-nip="<?= esc($record['nip_peminjam'] ?? '', 'attr'); ?>">
               <?php if (!empty($record['peminjam_ttd'])) : ?>
                 <img src="<?= esc($record['peminjam_ttd'], 'attr'); ?>" alt="TTD Peminjam">
               <?php else : ?>
@@ -309,7 +321,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
       </table>
 
       <!-- E. CATATAN PENGEMBALIAN ARSIP -->
-      <div class="pa-sec-title">E. CATATAN PENGEMBALIAN ARSIP <span style="font-weight: normal; font-size: 9.5pt;">(Diisi oleh Petugas saat Pengembalian)</span></div>
+      <div class="pa-sec-title">E. CATATAN PENGEMBALIAN ARSIP <span style="font-weight: normal;">(Diisi oleh Petugas saat Pengembalian)</span></div>
       <table class="pa-sheet-table">
         <tr>
           <td width="50%">
@@ -326,7 +338,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
         <tr class="text-center">
           <td>
             Yang Mengembalikan (Peminjam),
-            <div class="pa-sig-slot" data-role="kembali_peminjam" data-label="Yang Mengembalikan (Peminjam)" data-name="<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')), 'attr'); ?>" data-nip="">
+            <div class="pa-sig-slot <?= !empty($record['kembali_peminjam_ttd']) ? 'has-sig' : ''; ?>" data-role="kembali_peminjam" data-label="Yang Mengembalikan (Peminjam)" data-name="<?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')), 'attr'); ?>" data-nip="">
               <?php if (!empty($record['kembali_peminjam_ttd'])) : ?>
                 <img src="<?= esc($record['kembali_peminjam_ttd'], 'attr'); ?>" alt="TTD Pengembali">
               <?php else : ?>
@@ -337,7 +349,7 @@ $cbMark = static fn (bool $checked): string => $checked ? '[&#10003;]' : '[ &nbs
           </td>
           <td>
             Penerima Kembali (Petugas Arsip),
-            <div class="pa-sig-slot" data-role="kembali_petugas" data-label="Penerima Kembali (Petugas Arsip)" data-name="<?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')), 'attr'); ?>" data-nip="">
+            <div class="pa-sig-slot <?= !empty($record['kembali_petugas_ttd']) ? 'has-sig' : ''; ?>" data-role="kembali_petugas" data-label="Penerima Kembali (Petugas Arsip)" data-name="<?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')), 'attr'); ?>" data-nip="">
               <?php if (!empty($record['kembali_petugas_ttd'])) : ?>
                 <img src="<?= esc($record['kembali_petugas_ttd'], 'attr'); ?>" alt="TTD Penerima Kembali">
               <?php else : ?>

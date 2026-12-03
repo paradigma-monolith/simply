@@ -8,9 +8,9 @@
       margin: 8mm 14mm 8mm 14mm;
     }
     body {
-      font-family: Arial, Helvetica, 'DejaVu Sans', sans-serif;
-      font-size: 9.2pt;
-      line-height: 1.28;
+      font-family: Helvetica, Arial, 'DejaVu Sans', sans-serif;
+      font-size: 9pt;
+      line-height: 1.3;
       color: #000000;
       margin: 0;
       padding: 0;
@@ -65,20 +65,23 @@
     .sec-title {
       font-weight: bold;
       font-size: 9.5pt;
-      margin: 6px 0 3px 0;
+      margin: 7px 0 3px 0;
     }
     .text-center {
       text-align: center;
     }
+    .cb-mark {
+      font-family: 'DejaVu Sans', sans-serif;
+    }
     .sig-space {
-      height: 44px;
-      line-height: 44px;
+      height: 46px;
+      line-height: 46px;
       text-align: center;
-      margin: 2px 0;
+      margin: 3px 0;
     }
     .sig-img {
-      max-height: 42px;
-      max-width: 145px;
+      max-height: 44px;
+      max-width: 165px;
       width: auto;
       height: auto;
       vertical-align: middle;
@@ -96,7 +99,9 @@ $record = $record ?? [];
 $jenisArr = $jenisArr ?? [];
 $items = $items ?? [];
 $kop = (string) ($kop ?? '');
-$cbMark = static fn (bool $checked): string => $checked ? '[v]' : '[ &nbsp; ]';
+$cbMark = static fn (bool $checked): string => $checked
+    ? '<span class="cb-mark">[&#10003;]</span>'
+    : '[ &nbsp; ]';
 $opts = ArkabPinjamArsipHelper::JENIS_ARSIP_OPTIONS;
 $tuj = (string) ($record['tujuan_peminjaman'] ?? '');
 $kond = (string) ($record['kondisi_kembali'] ?? '');
@@ -117,11 +122,20 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
 
   <table class="meta-tbl">
     <tr>
-      <td width="50%">Tanggal Pengajuan : <?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
-      <td width="50%">
-        Nomor Registrasi : <?= $displayNomorPdf; ?><br>
-        Batas Waktu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari
-      </td>
+      <td width="19%">Tanggal Pengajuan</td>
+      <td width="2%">:</td>
+      <td width="29%"><?= !empty($record['tanggal_pengajuan']) ? esc(mediumdate_indo($record['tanggal_pengajuan'])) : '-'; ?></td>
+      <td width="18%">Nomor Registrasi</td>
+      <td width="2%">:</td>
+      <td width="30%"><?= $displayNomorPdf; ?></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td>Batas Waktu</td>
+      <td>:</td>
+      <td><?= (int) ($record['batas_waktu_hari'] ?? 7); ?> Hari</td>
     </tr>
   </table>
 
@@ -130,7 +144,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
     <tr>
       <td width="24%" class="lbl-cell">Nama Lengkap</td>
       <td width="3%" class="text-center">:</td>
-      <td><?= esc($record['nama_peminjam'] ?? '-'); ?></td>
+      <td><strong><?= esc($record['nama_peminjam'] ?? '-'); ?></strong></td>
     </tr>
     <tr>
       <td class="lbl-cell">NIP</td>
@@ -154,8 +168,8 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
         <?= $cbMark($tuj === 'Kedinasan'); ?> Kedinasan &nbsp;&nbsp;
         <?= $cbMark($tuj === 'Penelitian'); ?> Penelitian &nbsp;&nbsp;
         <?= $cbMark($tuj === 'Layanan Publik'); ?> Layanan Publik &nbsp;&nbsp;
-        <?= $cbMark($tuj === 'Lainnya'); ?> Lainnya: <?= $tuj === 'Lainnya' ? esc(($record['tujuan_lainnya'] ?? '') ?: '-') : '....................'; ?><br>
-        Uraian Keperluan: <?= esc(($record['uraian_keperluan'] ?? '') ?: '-'); ?>
+        <?= $cbMark($tuj === 'Lainnya'); ?> Lainnya: <?= $tuj === 'Lainnya' ? esc(($record['tujuan_lainnya'] ?? '') ?: '-') : '.........................'; ?>
+        <div style="margin-top: 3px;"><strong>Uraian Keperluan:</strong> <?= esc(($record['uraian_keperluan'] ?? '') ?: '-'); ?></div>
       </td>
     </tr>
   </table>
@@ -192,11 +206,11 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
       ?>
         <tr>
           <td class="text-center"><?= $i + 1; ?>.</td>
-          <td><?= esc($it['kode_arsip'] ?? ''); ?></td>
-          <td><?= esc($it['judul_arsip'] ?? ''); ?></td>
-          <td class="text-center"><?= esc($it['tahun_kurun'] ?? ''); ?></td>
-          <td class="text-center"><?= esc($it['jumlah'] ?? ''); ?></td>
-          <td><?= esc($it['keterangan_kondisi'] ?? ''); ?></td>
+          <td><?= ($it && !empty($it['kode_arsip'])) ? esc($it['kode_arsip']) : '&nbsp;'; ?></td>
+          <td><?= ($it && !empty($it['judul_arsip'])) ? esc($it['judul_arsip']) : '&nbsp;'; ?></td>
+          <td class="text-center"><?= ($it && !empty($it['tahun_kurun'])) ? esc($it['tahun_kurun']) : '&nbsp;'; ?></td>
+          <td class="text-center"><?= ($it && !empty($it['jumlah'])) ? esc($it['jumlah']) : '&nbsp;'; ?></td>
+          <td><?= ($it && !empty($it['keterangan_kondisi'])) ? esc($it['keterangan_kondisi']) : '&nbsp;'; ?></td>
         </tr>
       <?php endfor; ?>
     </tbody>
@@ -217,7 +231,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['pimpinan_ttd'], 'attr'); ?>" alt="TTD Pimpinan" class="sig-img">
             <?php endif; ?>
           </div>
-          ( <?= esc(($record['pimpinan_nama'] ?? '') ?: '........................................'); ?> )<br>
+          <strong>( <?= esc(($record['pimpinan_nama'] ?? '') ?: '........................................'); ?> )</strong><br>
           NIP. <?= esc(($record['pimpinan_nip'] ?? '') ?: '...................................'); ?>
         </td>
         <td width="33.33%">
@@ -227,7 +241,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['petugas_ttd'], 'attr'); ?>" alt="TTD Petugas" class="sig-img">
             <?php endif; ?>
           </div>
-          ( <?= esc(($record['petugas_nama'] ?? '') ?: '........................................'); ?> )<br>
+          <strong>( <?= esc(($record['petugas_nama'] ?? '') ?: '........................................'); ?> )</strong><br>
           NIP. <?= esc(($record['petugas_nip'] ?? '') ?: '...................................'); ?>
         </td>
         <td width="33.33%">
@@ -237,7 +251,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['peminjam_ttd'], 'attr'); ?>" alt="TTD Peminjam" class="sig-img">
             <?php endif; ?>
           </div>
-          ( <?= esc(($record['nama_peminjam'] ?? '') ?: '........................................'); ?> )<br>
+          <strong>( <?= esc(($record['nama_peminjam'] ?? '') ?: '........................................'); ?> )</strong><br>
           NIP/ID. <?= esc(($record['nip_peminjam'] ?? '') ?: '................................'); ?>
         </td>
       </tr>
@@ -249,8 +263,8 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
     <table class="form-tbl">
       <tr>
         <td width="50%">
-          Tanggal Pinjam &nbsp;&nbsp;: <?= !empty($record['tanggal_pinjam']) ? esc(mediumdate_indo($record['tanggal_pinjam'])) : '..............................'; ?><br>
-          Tanggal Kembali : <?= !empty($record['tanggal_kembali']) ? esc(mediumdate_indo($record['tanggal_kembali'])) : '..............................'; ?>
+          Tanggal Pinjam &nbsp;&nbsp;: <strong><?= !empty($record['tanggal_pinjam']) ? esc(mediumdate_indo($record['tanggal_pinjam'])) : '..............................'; ?></strong><br>
+          Tanggal Kembali : <strong><?= !empty($record['tanggal_kembali']) ? esc(mediumdate_indo($record['tanggal_kembali'])) : '..............................'; ?></strong>
         </td>
         <td width="50%">
           Kondisi Arsip saat Kembali:<br>
@@ -266,7 +280,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['kembali_peminjam_ttd'], 'attr'); ?>" alt="TTD Pengembali" class="sig-img">
             <?php endif; ?>
           </div>
-          ( <?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?> )
+          <strong>( <?= esc((($record['kembali_peminjam_nama'] ?? '') ?: ($record['nama_peminjam'] ?? '')) ?: '........................................'); ?> )</strong>
         </td>
         <td>
           Penerima Kembali (Petugas Arsip),
@@ -275,7 +289,7 @@ $pernyataanPdf = (string) ($pdfSetting['pernyataan_tanggung_jawab'] ?? ArkabPinj
               <img src="<?= esc($record['kembali_petugas_ttd'], 'attr'); ?>" alt="TTD Penerima" class="sig-img">
             <?php endif; ?>
           </div>
-          ( <?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')) ?: '........................................'); ?> )
+          <strong>( <?= esc((($record['kembali_petugas_nama'] ?? '') ?: ($record['petugas_nama'] ?? '')) ?: '........................................'); ?> )</strong>
         </td>
       </tr>
     </table>

@@ -557,7 +557,7 @@ class PinjamArsip extends BaseController
         $options = new Options();
         $options->set('isRemoteEnabled', true);
         $options->set('isHtml5ParserEnabled', true);
-        $options->set('defaultFont', 'Times New Roman');
+        $options->set('defaultFont', 'Helvetica');
         $chrootDirs = array_values(array_filter([
             realpath(ROOTPATH),
             realpath(FCPATH),
