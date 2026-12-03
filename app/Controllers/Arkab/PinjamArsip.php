@@ -175,6 +175,10 @@ class PinjamArsip extends BaseController
     public function index()
     {
         $statusFilter = trim((string) ($this->request->getGet('status') ?? ''));
+        $tujuanFilter = trim((string) ($this->request->getGet('tujuan') ?? ''));
+        $jenisFilter = trim((string) ($this->request->getGet('jenis') ?? ''));
+        $tahunFilter = trim((string) ($this->request->getGet('tahun') ?? ''));
+
         $allRows = $this->pinjamModel
             ->orderBy('tanggal_pengajuan', 'DESC')
             ->orderBy('id_pinjam_arsip', 'DESC')
@@ -204,7 +208,11 @@ class PinjamArsip extends BaseController
             'dikembalikan' => 0,
         ];
 
-        $filteredRows = [];
+        $yearMap = [];
+        $yearNow = (int) date('Y');
+        $yearMap[$yearNow] = (string) $yearNow;
+
+        $normalizedRows = [];
         foreach ($allRows as $row) {
             $st = (string) ($row['status_peminjaman'] ?: ArkabPinjamArsipHelper::resolveStatusFromRecord($row));
             $row['status_peminjaman'] = $st;
@@ -215,18 +223,34 @@ class PinjamArsip extends BaseController
             } elseif ($st === ArkabPinjamArsipHelper::STATUS_DIKEMBALIKAN) {
                 $summary['dikembalikan']++;
             }
-            if ($statusFilter !== '' && $st !== $statusFilter) {
-                continue;
+
+            $yr = (int) ($row['tahun'] ?? 0);
+            if ($yr <= 0 && !empty($row['tanggal_pengajuan'])) {
+                $ts = strtotime((string) $row['tanggal_pengajuan']);
+                if ($ts !== false) {
+                    $yr = (int) date('Y', $ts);
+                }
             }
-            $filteredRows[] = $row;
+            if ($yr > 0) {
+                $row['_tahun_filter'] = (string) $yr;
+                $yearMap[$yr] = (string) $yr;
+            } else {
+                $row['_tahun_filter'] = '';
+            }
+            $normalizedRows[] = $row;
         }
+        krsort($yearMap);
 
         return view('arkab/pinjam_arsip/index', [
             'title'          => 'Tata Naskah Dinas | Pinjam Arsip',
             'activeMenu'     => 'pinjam_arsip',
-            'rows'           => $filteredRows,
+            'rows'           => $normalizedRows,
             'summary'        => $summary,
             'statusFilter'   => $statusFilter,
+            'tujuanFilter'   => $tujuanFilter,
+            'jenisFilter'    => $jenisFilter,
+            'tahunFilter'    => $tahunFilter,
+            'availableYears' => array_values($yearMap),
             'itemCounts'     => $itemCounts,
             'itemPreviewMap' => $itemPreviewMap,
         ]);

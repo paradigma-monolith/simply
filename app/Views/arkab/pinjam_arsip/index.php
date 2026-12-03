@@ -7,6 +7,10 @@ use App\Libraries\ArkabPinjamArsipHelper;
 $rows = $rows ?? [];
 $summary = $summary ?? ['total' => 0, 'diajukan' => 0, 'dipinjam' => 0, 'dikembalikan' => 0];
 $statusFilter = (string) ($statusFilter ?? '');
+$tujuanFilter = (string) ($tujuanFilter ?? '');
+$jenisFilter = (string) ($jenisFilter ?? '');
+$tahunFilter = (string) ($tahunFilter ?? '');
+$availableYears = $availableYears ?? [date('Y')];
 $itemCounts = $itemCounts ?? [];
 $itemPreviewMap = $itemPreviewMap ?? [];
 
@@ -74,6 +78,22 @@ $statusBadgeMap = [
     cursor: crosshair;
     touch-action: none;
   }
+  .pa-card-header-flex::before,
+  .pa-card-header-flex::after {
+    display: none !important;
+    content: none !important;
+  }
+  .pa-filter-select {
+    min-width: 128px;
+    max-width: 185px;
+    font-size: 0.8rem;
+  }
+  .pa-filter-select.is-filtered {
+    border-color: #0d9488;
+    background-color: #f0fdfa;
+    font-weight: 600;
+    color: #0f766e;
+  }
 </style>
 
 <section class="content pt-2 pb-4">
@@ -110,7 +130,7 @@ $statusBadgeMap = [
 
     <div class="row mb-3">
       <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip" class="pa-kpi <?= $statusFilter === '' ? 'is-active' : ''; ?>" style="--accent:#0d9488;">
+        <a href="/tata_naskah_dinas/pinjam_arsip" class="pa-kpi pa-kpi-filter <?= $statusFilter === '' ? 'is-active' : ''; ?>" data-filter-status="" style="--accent:#0d9488;">
           <div>
             <div class="pa-kpi-label">Total Pengajuan</div>
             <div class="pa-kpi-val"><?= (int) $summary['total']; ?></div>
@@ -119,7 +139,7 @@ $statusBadgeMap = [
         </a>
       </div>
       <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip?status=Diajukan" class="pa-kpi <?= $statusFilter === 'Diajukan' ? 'is-active' : ''; ?>" style="--accent:#2563eb;">
+        <a href="/tata_naskah_dinas/pinjam_arsip?status=Diajukan" class="pa-kpi pa-kpi-filter <?= $statusFilter === 'Diajukan' ? 'is-active' : ''; ?>" data-filter-status="Diajukan" style="--accent:#2563eb;">
           <div>
             <div class="pa-kpi-label">Diajukan</div>
             <div class="pa-kpi-val"><?= (int) $summary['diajukan']; ?></div>
@@ -128,7 +148,7 @@ $statusBadgeMap = [
         </a>
       </div>
       <div class="col-md-3 col-sm-6 mb-2 mb-sm-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip?status=Dipinjam" class="pa-kpi <?= $statusFilter === 'Dipinjam' ? 'is-active' : ''; ?>" style="--accent:#d97706;">
+        <a href="/tata_naskah_dinas/pinjam_arsip?status=Dipinjam" class="pa-kpi pa-kpi-filter <?= $statusFilter === 'Dipinjam' ? 'is-active' : ''; ?>" data-filter-status="Dipinjam" style="--accent:#d97706;">
           <div>
             <div class="pa-kpi-label">Sedang Dipinjam</div>
             <div class="pa-kpi-val"><?= (int) $summary['dipinjam']; ?></div>
@@ -137,7 +157,7 @@ $statusBadgeMap = [
         </a>
       </div>
       <div class="col-md-3 col-sm-6">
-        <a href="/tata_naskah_dinas/pinjam_arsip?status=Dikembalikan" class="pa-kpi <?= $statusFilter === 'Dikembalikan' ? 'is-active' : ''; ?>" style="--accent:#16a34a;">
+        <a href="/tata_naskah_dinas/pinjam_arsip?status=Dikembalikan" class="pa-kpi pa-kpi-filter <?= $statusFilter === 'Dikembalikan' ? 'is-active' : ''; ?>" data-filter-status="Dikembalikan" style="--accent:#16a34a;">
           <div>
             <div class="pa-kpi-label">Dikembalikan</div>
             <div class="pa-kpi-val"><?= (int) $summary['dikembalikan']; ?></div>
@@ -148,17 +168,48 @@ $statusBadgeMap = [
     </div>
 
     <div class="card shadow-sm" style="border-radius: 12px;">
-      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
-        <h3 class="card-title float-none mb-0 font-weight-bold text-dark">
-          <i class="fas fa-list mr-1 text-teal"></i> Daftar Peminjaman Arsip
-        </h3>
-        <div class="btn-group btn-group-sm">
-          <?php foreach (['' => 'Semua', 'Diajukan' => 'Diajukan', 'Dipinjam' => 'Dipinjam', 'Dikembalikan' => 'Dikembalikan'] as $stVal => $stLbl) : ?>
-            <a href="<?= $stVal === '' ? '/tata_naskah_dinas/pinjam_arsip' : '/tata_naskah_dinas/pinjam_arsip?status=' . urlencode($stVal); ?>"
-               class="btn <?= $statusFilter === $stVal ? 'btn-primary' : 'btn-outline-secondary'; ?>">
-              <?= esc($stLbl); ?>
-            </a>
-          <?php endforeach; ?>
+      <div class="card-header bg-white pa-card-header-flex d-flex flex-wrap justify-content-between align-items-center" style="gap: 10px;">
+        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+          <h3 class="card-title float-none mb-0 font-weight-bold text-dark">
+            <i class="fas fa-list mr-1 text-teal"></i> Daftar Peminjaman Arsip
+          </h3>
+          <span id="paFilterActiveBadge" class="badge badge-info px-2 py-1" style="display: none; font-size: 0.74rem;">
+            <i class="fas fa-filter mr-1"></i> Filter Aktif: <span id="paFilterActiveCount">0</span>
+          </span>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-end ml-auto" style="gap: 6px;">
+          <select id="filterStatus" class="form-control form-control-sm pa-filter-select pa-live-filter" title="Filter Status">
+            <option value="">Semua Status</option>
+            <option value="Diajukan" <?= $statusFilter === 'Diajukan' ? 'selected' : ''; ?>>Diajukan</option>
+            <option value="Dipinjam" <?= $statusFilter === 'Dipinjam' ? 'selected' : ''; ?>>Dipinjam</option>
+            <option value="Dikembalikan" <?= $statusFilter === 'Dikembalikan' ? 'selected' : ''; ?>>Dikembalikan</option>
+          </select>
+
+          <select id="filterTujuan" class="form-control form-control-sm pa-filter-select pa-live-filter" title="Filter Tujuan Peminjaman">
+            <option value="">Semua Tujuan</option>
+            <?php foreach (ArkabPinjamArsipHelper::TUJUAN_OPTIONS as $tOpt) : ?>
+              <option value="<?= esc($tOpt); ?>" <?= $tujuanFilter === $tOpt ? 'selected' : ''; ?>>Tujuan: <?= esc($tOpt); ?></option>
+            <?php endforeach; ?>
+          </select>
+
+          <select id="filterJenis" class="form-control form-control-sm pa-filter-select pa-live-filter" title="Filter Jenis Arsip">
+            <option value="">Semua Jenis Arsip</option>
+            <?php foreach (ArkabPinjamArsipHelper::JENIS_ARSIP_OPTIONS as $jOpt) : ?>
+              <option value="<?= esc($jOpt); ?>" <?= $jenisFilter === $jOpt ? 'selected' : ''; ?>><?= esc($jOpt); ?></option>
+            <?php endforeach; ?>
+          </select>
+
+          <select id="filterTahun" class="form-control form-control-sm pa-filter-select pa-live-filter" style="min-width: 105px;" title="Filter Tahun">
+            <option value="">Semua Tahun</option>
+            <?php foreach ($availableYears as $yrOpt) : ?>
+              <option value="<?= esc($yrOpt); ?>" <?= $tahunFilter === (string) $yrOpt ? 'selected' : ''; ?>>Tahun: <?= esc($yrOpt); ?></option>
+            <?php endforeach; ?>
+          </select>
+
+          <button type="button" id="btnResetPaFilter" class="btn btn-outline-secondary btn-sm" style="display: none;" title="Reset Filter">
+            <i class="fas fa-times mr-1"></i> Reset
+          </button>
         </div>
       </div>
 
@@ -180,6 +231,8 @@ $statusBadgeMap = [
               <?php $no = 1; foreach ($rows as $r) :
                 $pid = (int) $r['id_pinjam_arsip'];
                 $st = (string) ($r['status_peminjaman'] ?? 'Diajukan');
+                $tujuanRow = (string) ($r['tujuan_peminjaman'] ?? '');
+                $tahunRow = (string) ($r['_tahun_filter'] ?? ($r['tahun'] ?? ''));
                 $badgeCls = $statusBadgeMap[$st] ?? 'badge-secondary';
                 $jenisList = ArkabPinjamArsipHelper::normalizeJenisArsip($r['jenis_arsip'] ?? '');
                 $cntItems = (int) ($itemCounts[$pid] ?? 0);
@@ -188,7 +241,10 @@ $statusBadgeMap = [
                     + (int) (!empty($r['petugas_ttd']))
                     + (int) (!empty($r['pimpinan_ttd']));
               ?>
-                <tr>
+                <tr data-status="<?= esc($st); ?>"
+                    data-tujuan="<?= esc($tujuanRow); ?>"
+                    data-jenis="<?= esc(implode('|', $jenisList)); ?>"
+                    data-tahun="<?= esc($tahunRow); ?>">
                   <td class="text-center align-middle"><?= $no++; ?></td>
                   <td class="align-middle">
                     <a href="/tata_naskah_dinas/pinjam_arsip/detail/<?= $pid; ?>" class="font-weight-bold text-primary d-block">
@@ -309,8 +365,34 @@ $statusBadgeMap = [
 <?= $this->include('abs/bast/_signature_pad_script'); ?>
 <script>
 $(function() {
+  var paTable = null;
+
+  $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+    if (!settings || settings.nTable.id !== 'tablePinjamArsip') {
+      return true;
+    }
+    var rowNode = settings.aoData[dataIndex] ? settings.aoData[dataIndex].nTr : null;
+    if (!rowNode) return true;
+
+    var fStatus = $('#filterStatus').val() || '';
+    var fTujuan = $('#filterTujuan').val() || '';
+    var fJenis = $('#filterJenis').val() || '';
+    var fTahun = $('#filterTahun').val() || '';
+
+    var rStatus = rowNode.getAttribute('data-status') || '';
+    var rTujuan = rowNode.getAttribute('data-tujuan') || '';
+    var rJenis = (rowNode.getAttribute('data-jenis') || '').split('|');
+    var rTahun = rowNode.getAttribute('data-tahun') || '';
+
+    if (fStatus && rStatus !== fStatus) return false;
+    if (fTujuan && rTujuan !== fTujuan) return false;
+    if (fJenis && rJenis.indexOf(fJenis) === -1) return false;
+    if (fTahun && rTahun !== fTahun) return false;
+    return true;
+  });
+
   if ($.fn.DataTable) {
-    $('#tablePinjamArsip').DataTable({
+    paTable = $('#tablePinjamArsip').DataTable({
       responsive: true,
       autoWidth: false,
       pageLength: 25,
@@ -320,10 +402,68 @@ $(function() {
         lengthMenu: 'Tampilkan _MENU_ data',
         info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data',
         emptyTable: 'Belum ada pengajuan peminjaman arsip.',
+        zeroRecords: 'Tidak ada data peminjaman arsip yang sesuai filter.',
         paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
       }
     });
   }
+
+  function syncActiveFilters(updateUrl) {
+    var vals = {
+      status: $('#filterStatus').val() || '',
+      tujuan: $('#filterTujuan').val() || '',
+      jenis: $('#filterJenis').val() || '',
+      tahun: $('#filterTahun').val() || ''
+    };
+    var activeCount = 0;
+    $('.pa-live-filter').each(function() {
+      var hasVal = ($(this).val() || '') !== '';
+      $(this).toggleClass('is-filtered', hasVal);
+      if (hasVal) activeCount++;
+    });
+
+    $('#paFilterActiveCount').text(activeCount);
+    $('#paFilterActiveBadge').toggle(activeCount > 0);
+    $('#btnResetPaFilter').toggle(activeCount > 0);
+
+    $('.pa-kpi-filter').each(function() {
+      var kpiSt = $(this).data('filter-status');
+      $(this).toggleClass('is-active', String(kpiSt) === String(vals.status));
+    });
+
+    if (paTable) {
+      paTable.draw();
+    }
+
+    if (updateUrl && window.history && window.history.replaceState) {
+      var params = new URLSearchParams();
+      if (vals.status) params.set('status', vals.status);
+      if (vals.tujuan) params.set('tujuan', vals.tujuan);
+      if (vals.jenis) params.set('jenis', vals.jenis);
+      if (vals.tahun) params.set('tahun', vals.tahun);
+      var qs = params.toString();
+      var nextUrl = '/tata_naskah_dinas/pinjam_arsip' + (qs ? '?' + qs : '');
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }
+
+  $(document).on('change', '.pa-live-filter', function() {
+    syncActiveFilters(true);
+  });
+
+  $(document).on('click', '.pa-kpi-filter', function(e) {
+    e.preventDefault();
+    var targetSt = String($(this).data('filter-status') || '');
+    $('#filterStatus').val(targetSt);
+    syncActiveFilters(true);
+  });
+
+  $('#btnResetPaFilter').on('click', function() {
+    $('.pa-live-filter').val('');
+    syncActiveFilters(true);
+  });
+
+  syncActiveFilters(false);
 
   var activeRecordId = 0;
   var activeRole = 'peminjam';
