@@ -389,7 +389,7 @@ foreach ($rows as $r) {
             <?php if ($tglAwal === $tglAkhir || $tglAkhir === '') : ?>
               <?= esc($tglAwal); ?>
             <?php else : ?>
-              <?= esc($tglAwal); ?><br><small class="text-muted">s/d <?= esc($tglAkhir); ?></small>
+              <?= esc($tglAwal); ?><br><span class="text-muted">s/d <?= esc($tglAkhir); ?></span>
             <?php endif; ?>
           </td>
 
