@@ -19,7 +19,7 @@ $statusBadgeMap = [
 
 <style>
   .pa-hero {
-    background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
     color: #ffffff;
     border-radius: 14px;
     padding: 18px 20px;
@@ -110,12 +110,12 @@ $statusBadgeMap = [
 
     <div class="row mb-3">
       <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
-        <a href="/tata_naskah_dinas/pinjam_arsip" class="pa-kpi <?= $statusFilter === '' ? 'is-active' : ''; ?>" style="--accent:#0284c7;">
+        <a href="/tata_naskah_dinas/pinjam_arsip" class="pa-kpi <?= $statusFilter === '' ? 'is-active' : ''; ?>" style="--accent:#0d9488;">
           <div>
             <div class="pa-kpi-label">Total Pengajuan</div>
             <div class="pa-kpi-val"><?= (int) $summary['total']; ?></div>
           </div>
-          <i class="fas fa-archive fa-lg text-info"></i>
+          <i class="fas fa-archive fa-lg text-teal"></i>
         </a>
       </div>
       <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
