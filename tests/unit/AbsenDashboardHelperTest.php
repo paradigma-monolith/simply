@@ -235,5 +235,88 @@ final class AbsenDashboardHelperTest extends TestCase
         $this->assertArrayHasKey(11, $map);
         $this->assertSame('Cuti Tahunan', $map[11]['jenis_permohonan']);
         $this->assertArrayNotHasKey(12, $map);
+
+        $rangeMap = AbsenDashboardHelper::extractActiveCutiByPegawai($rows, '2026-12-02', '2026-12-08');
+        $this->assertArrayHasKey(11, $rangeMap);
+        $this->assertArrayHasKey(12, $rangeMap);
+    }
+
+    public function testNormalizeTanggalRangeSwapsReversedDatesAndParsesDashRange(): void
+    {
+        $swapped = AbsenDashboardHelper::normalizeTanggalRange('2026-12-10', '2026-12-01');
+        $this->assertSame('2026-12-01', $swapped['tanggal_awal']);
+        $this->assertSame('2026-12-10', $swapped['tanggal_akhir']);
+        $this->assertTrue($swapped['is_range']);
+        $this->assertSame(10, $swapped['total_hari']);
+
+        $single = AbsenDashboardHelper::normalizeTanggalRange('2026-12-10', '2026-12-10');
+        $this->assertFalse($single['is_range']);
+        $this->assertSame(1, $single['total_hari']);
+
+        $dash = AbsenDashboardHelper::normalizeTanggalRange('2026-12-05 - 2026-12-08');
+        $this->assertSame('2026-12-05', $dash['tanggal_awal']);
+        $this->assertSame('2026-12-08', $dash['tanggal_akhir']);
+        $this->assertSame(4, $dash['total_hari']);
+    }
+
+    public function testBuildWilkerSummaryInRangeModeAggregatesMultiDayLogsAndUniqueHeadcount(): void
+    {
+        $units = [
+            ['id_unit_kerja' => 13, 'unit_kerja' => 'Balai Kekarantinaan Kesehatan Kelas I Bandung', 'lokasi' => 'Bandung'],
+        ];
+        $employees = [
+            [
+                'id_data_pegawai'   => 1,
+                'nama'              => 'Pegawai A',
+                'nip'               => '199001012015031001',
+                'id_status_pegawai' => 2,
+                'status_pegawai'    => 'PNS',
+                'id_unit_kerja'     => 13,
+                'unit_kerja'        => 'Balai Kekarantinaan Kesehatan Kelas I Bandung',
+                'lokasi_unit'       => 'Bandung',
+            ],
+            [
+                'id_data_pegawai'   => 2,
+                'nama'              => 'Pegawai B',
+                'nip'               => '199102022015032002',
+                'id_status_pegawai' => 2,
+                'status_pegawai'    => 'PNS',
+                'id_unit_kerja'     => 13,
+                'unit_kerja'        => 'Balai Kekarantinaan Kesehatan Kelas I Bandung',
+                'lokasi_unit'       => 'Bandung',
+            ],
+        ];
+        $absenRows = [
+            [
+                'id_absen'                => 201,
+                'id_data_pegawai'         => 1,
+                'status_masuk'            => 'WFO',
+                'status_pulang'           => 'WFO',
+                'jam_masuk'               => '2026-12-09 07:15:00',
+                'jam_pulang'              => '2026-12-09 16:05:00',
+                'aturan_jam_masuk'        => '07:30:00',
+                'aturan_jam_pulang'       => '16:00:00',
+                'toleransi_keterlambatan' => '00:30:00',
+            ],
+            [
+                'id_absen'                => 202,
+                'id_data_pegawai'         => 1,
+                'status_masuk'            => 'WFA',
+                'status_pulang'           => null,
+                'jam_masuk'               => '2026-12-10 07:20:00',
+                'jam_pulang'              => null,
+                'aturan_jam_masuk'        => '07:30:00',
+                'aturan_jam_pulang'       => '16:00:00',
+                'toleransi_keterlambatan' => '00:30:00',
+            ],
+        ];
+
+        $result = AbsenDashboardHelper::buildWilkerSummaryAndRows($employees, $absenRows, $units, [], true);
+        $this->assertSame(2, $result['summary']['total_pegawai']);
+        $this->assertSame(1, $result['summary']['pegawai_hadir']);
+        $this->assertSame(2, $result['summary']['sudah_absen']);
+        $this->assertSame(1, $result['summary']['belum_absen']);
+        $this->assertSame(50.0, $result['summary']['persentase_hadir']);
+        $this->assertCount(3, $result['rows']);
     }
 }

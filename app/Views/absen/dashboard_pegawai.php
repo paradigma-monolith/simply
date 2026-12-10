@@ -307,14 +307,20 @@
           <h4>Dashboard Kehadiran Pegawai per Wilker</h4>
           <span class="badge badge-light text-teal font-weight-bold">Super Admin</span>
         </div>
-        <p>Monitoring absensi pegawai DUK aktif (PNS &amp; PPPK) per Wilayah Kerja untuk tanggal <strong id="lblTanggalJudul"><?= esc($tanggal) ?></strong> (<span id="lblGeneratedAt"><?= esc($initialData['generated_at'] ?? date('H:i:s')) ?></span>).</p>
+        <p>Monitoring absensi pegawai DUK aktif (PNS &amp; PPPK) per Wilayah Kerja untuk <span id="lblPeriodePrefix">tanggal</span> <strong id="lblTanggalJudul"><?= esc($tanggal) ?></strong> (<span id="lblGeneratedAt"><?= esc($initialData['generated_at'] ?? date('H:i:s')) ?></span>).</p>
       </div>
 
       <div class="absen-dash-controls">
-        <input type="date" id="filterTanggal" value="<?= esc($tanggal) ?>" aria-label="Pilih tanggal absensi">
-        <button type="button" id="btnHariIni" class="btn btn-sm btn-outline-light font-weight-bold">
-          <i class="fas fa-calendar-day mr-1"></i> Hari Ini
-        </button>
+        <div class="d-inline-flex align-items-center" style="gap: 6px;">
+          <input type="date" id="filterTanggalAwal" value="<?= esc($tanggal_awal ?? date('Y-m-d')) ?>" aria-label="Tanggal awal absensi">
+          <span class="font-weight-bold" style="font-size: 0.8rem; opacity: 0.9;">s/d</span>
+          <input type="date" id="filterTanggalAkhir" value="<?= esc($tanggal_akhir ?? date('Y-m-d')) ?>" aria-label="Tanggal akhir absensi">
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Preset rentang tanggal">
+          <button type="button" id="btnHariIni" class="btn btn-outline-light font-weight-bold">Hari Ini</button>
+          <button type="button" id="btn7Hari" class="btn btn-outline-light font-weight-bold">7 Hari</button>
+          <button type="button" id="btnBulanIni" class="btn btn-outline-light font-weight-bold">Bulan Ini</button>
+        </div>
         <button type="button" id="btnRefreshDash" class="btn btn-sm btn-light text-teal font-weight-bold">
           <i class="fas fa-sync-alt mr-1" id="iconRefresh"></i> Muat Ulang
         </button>
@@ -331,7 +337,7 @@
       <div class="absen-kpi-card" data-status-filter="SUDAH">
         <div class="absen-kpi-label"><span>Sudah Absen</span><i class="fas fa-user-check text-success"></i></div>
         <div class="absen-kpi-value text-success" id="kpiSudah">0</div>
-        <div class="absen-kpi-sub"><span id="kpiPct">0%</span> kehadiran</div>
+        <div class="absen-kpi-sub"><span id="kpiPct">0%</span> kehadiran<span id="kpiLogWrap"></span></div>
       </div>
       <div class="absen-kpi-card" data-status-filter="BELUM">
         <div class="absen-kpi-label"><span>Belum Absen</span><i class="fas fa-user-clock text-danger"></i></div>
@@ -463,9 +469,14 @@
   }
 
   function renderSummary(s) {
+    var hadirCount = (s.pegawai_hadir != null) ? s.pegawai_hadir : (s.sudah_absen || 0);
     document.getElementById('kpiTotal').textContent = s.total_pegawai || 0;
-    document.getElementById('kpiSudah').textContent = s.sudah_absen || 0;
+    document.getElementById('kpiSudah').textContent = hadirCount;
     document.getElementById('kpiPct').textContent = (s.persentase_hadir || 0) + '%';
+    var logWrap = document.getElementById('kpiLogWrap');
+    if (logWrap) {
+      logWrap.innerHTML = payload.is_range ? (' &middot; <strong>' + (s.sudah_absen || 0) + '</strong> log') : '';
+    }
     document.getElementById('kpiBelum').textContent = s.belum_absen || 0;
     document.getElementById('kpiCuti').textContent = s.cuti || 0;
     document.getElementById('kpiTepat').textContent = s.tepat_waktu || 0;
@@ -483,7 +494,8 @@
     var html = '<option value="ALL">Semua Wilker (' + wilkers.length + ')</option>';
     wilkers.forEach(function (w) {
       var idStr = String(w.id_unit_kerja);
-      html += '<option value="' + escHtml(idStr) + '">' + escHtml(w.short_name || w.unit_kerja) + ' (' + (w.sudah_absen || 0) + '/' + (w.total_pegawai || 0) + ')</option>';
+      var wHadir = (w.pegawai_hadir != null) ? w.pegawai_hadir : (w.sudah_absen || 0);
+      html += '<option value="' + escHtml(idStr) + '">' + escHtml(w.short_name || w.unit_kerja) + ' (' + wHadir + '/' + (w.total_pegawai || 0) + ')</option>';
     });
     sel.innerHTML = html;
     sel.value = current;
@@ -506,6 +518,7 @@
       var pctBadge = pct >= 80 ? 'badge-soft-success' : (pct >= 50 ? 'badge-soft-warning' : 'badge-soft-danger');
       var barColor = pct >= 80 ? '#16a34a' : (pct >= 50 ? '#d97706' : '#dc2626');
       var isSelected = String(state.wilker) === String(w.id_unit_kerja);
+      var wHadir = (w.pegawai_hadir != null) ? w.pegawai_hadir : (w.sudah_absen || 0);
 
       html += '<div class="wilker-card ' + (isSelected ? 'is-selected' : '') + '" data-wilker-id="' + escHtml(String(w.id_unit_kerja)) + '">';
       html += '  <div class="wilker-card-head">';
@@ -513,17 +526,20 @@
       html += '      <div class="wilker-title">' + escHtml(w.short_name || w.unit_kerja) + '</div>';
       html += '      <small class="text-muted">' + escHtml(w.lokasi || '') + '</small>';
       html += '    </div>';
-      html += '    <span class="wilker-pct ' + pctBadge + '">' + (w.sudah_absen || 0) + '/' + (w.total_pegawai || 0) + ' (' + pct + '%)</span>';
+      html += '    <span class="wilker-pct ' + pctBadge + '">' + wHadir + '/' + (w.total_pegawai || 0) + ' (' + pct + '%)</span>';
       html += '  </div>';
       html += '  <div class="wilker-progress"><div class="wilker-progress-bar" style="width:' + Math.min(100, pct) + '%; background:' + barColor + ';"></div></div>';
       html += '  <div class="wilker-stats">';
+      if (payload.is_range) {
+        html += '    <span class="wilker-stat-pill">Log: ' + (w.sudah_absen || 0) + '</span>';
+      }
       html += '    <span class="wilker-stat-pill">WFO: ' + (w.wfo || 0) + '</span>';
       html += '    <span class="wilker-stat-pill">WFA: ' + (w.wfa || 0) + '</span>';
       html += '    <span class="wilker-stat-pill">DL: ' + (w.dl || 0) + '</span>';
       if (w.terlambat > 0) {
         html += '    <span class="wilker-stat-pill text-warning">Telat: ' + w.terlambat + '</span>';
       }
-      html += '    <span class="wilker-stat-pill ' + ((w.belum_absen || 0) > 0 ? 'text-danger' : 'text-success') + '">Belum: ' + (w.belum_absen || 0) + '</span>';
+      html += '    <span class="wilker-stat-pill ' + ((w.belum_absen || 0) > 0 ? 'text-danger' : 'text-success') + '">' + (payload.is_range ? 'Nihil: ' : 'Belum: ') + (w.belum_absen || 0) + '</span>';
       if (w.cuti > 0) {
         html += '    <span class="wilker-stat-pill text-info">Cuti: ' + w.cuti + '</span>';
       }
@@ -578,7 +594,11 @@
       zonaBadge = ' <span class="badge badge-soft-success">' + escHtml(r.zona_label) + '</span>';
     }
 
-    return '<div class="font-weight-bold text-dark">' + escHtml(r.jam_masuk_short) + '</div>'
+    var datePrefix = (payload.is_range && r.tanggal_absen)
+      ? '<span class="text-muted font-weight-normal mr-1" style="font-size:0.74rem;">' + escHtml(r.tanggal_absen) + '</span>'
+      : '';
+
+    return '<div class="font-weight-bold text-dark">' + datePrefix + escHtml(r.jam_masuk_short) + '</div>'
       + '<span class="badge ' + badgeClass + '">' + escHtml(r.ketepatan_label) + '</span>' + zonaBadge;
   }
 
@@ -602,7 +622,7 @@
       return true;
     });
 
-    document.getElementById('badgeRowCount').textContent = filtered.length + ' / ' + rows.length + ' pegawai';
+    document.getElementById('badgeRowCount').textContent = filtered.length + ' / ' + rows.length + (payload.is_range ? ' catatan' : ' pegawai');
 
     var activeLabels = [];
     if (state.wilker !== 'ALL') {
@@ -654,19 +674,36 @@
   }
 
   function renderAll() {
-    document.getElementById('lblTanggalJudul').textContent = payload.tanggal || todayStr;
+    var prefixEl = document.getElementById('lblPeriodePrefix');
+    if (prefixEl) {
+      prefixEl.textContent = payload.is_range ? 'rentang' : 'tanggal';
+    }
+    var judulText = payload.tanggal || todayStr;
+    if (payload.is_range && payload.total_hari) {
+      judulText += ' (' + payload.total_hari + ' hari)';
+    }
+    document.getElementById('lblTanggalJudul').textContent = judulText;
     document.getElementById('lblGeneratedAt').textContent = payload.generated_at || '';
+    if (payload.tanggal_awal) {
+      document.getElementById('filterTanggalAwal').value = payload.tanggal_awal;
+    }
+    if (payload.tanggal_akhir) {
+      document.getElementById('filterTanggalAkhir').value = payload.tanggal_akhir;
+    }
     renderSummary(payload.summary || {});
     populateWilkerSelect(payload.wilkers || []);
     renderWilkers(payload.wilkers || []);
     renderTable();
   }
 
-  function fetchDashboard(tanggal) {
+  function fetchDashboard(tanggalAwal, tanggalAkhir) {
+    var start = tanggalAwal || document.getElementById('filterTanggalAwal').value || todayStr;
+    var end = tanggalAkhir || document.getElementById('filterTanggalAkhir').value || start;
     var icon = document.getElementById('iconRefresh');
     if (icon) icon.classList.add('fa-spin');
 
-    fetch('/absen/dashboard/data?tanggal=' + encodeURIComponent(tanggal), {
+    var qs = 'tanggal_awal=' + encodeURIComponent(start) + '&tanggal_akhir=' + encodeURIComponent(end);
+    fetch('/absen/dashboard/data?' + qs, {
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
       .then(function (res) {
@@ -689,17 +726,46 @@
       });
   }
 
-  document.getElementById('filterTanggal').addEventListener('change', function () {
-    fetchDashboard(this.value || todayStr);
+  function formatYmd(dt) {
+    var y = dt.getFullYear();
+    var m = String(dt.getMonth() + 1).padStart(2, '0');
+    var d = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
+  document.getElementById('filterTanggalAwal').addEventListener('change', function () {
+    fetchDashboard(this.value || todayStr, document.getElementById('filterTanggalAkhir').value || this.value || todayStr);
+  });
+
+  document.getElementById('filterTanggalAkhir').addEventListener('change', function () {
+    fetchDashboard(document.getElementById('filterTanggalAwal').value || this.value || todayStr, this.value || todayStr);
   });
 
   document.getElementById('btnHariIni').addEventListener('click', function () {
-    document.getElementById('filterTanggal').value = todayStr;
-    fetchDashboard(todayStr);
+    document.getElementById('filterTanggalAwal').value = todayStr;
+    document.getElementById('filterTanggalAkhir').value = todayStr;
+    fetchDashboard(todayStr, todayStr);
+  });
+
+  document.getElementById('btn7Hari').addEventListener('click', function () {
+    var endDt = new Date(todayStr + 'T00:00:00');
+    var startDt = new Date(endDt.getTime());
+    startDt.setDate(startDt.getDate() - 6);
+    var startStr = formatYmd(startDt);
+    document.getElementById('filterTanggalAwal').value = startStr;
+    document.getElementById('filterTanggalAkhir').value = todayStr;
+    fetchDashboard(startStr, todayStr);
+  });
+
+  document.getElementById('btnBulanIni').addEventListener('click', function () {
+    var startStr = todayStr.slice(0, 8) + '01';
+    document.getElementById('filterTanggalAwal').value = startStr;
+    document.getElementById('filterTanggalAkhir').value = todayStr;
+    fetchDashboard(startStr, todayStr);
   });
 
   document.getElementById('btnRefreshDash').addEventListener('click', function () {
-    fetchDashboard(document.getElementById('filterTanggal').value || todayStr);
+    fetchDashboard();
   });
 
   document.getElementById('filterWilker').addEventListener('change', function () {

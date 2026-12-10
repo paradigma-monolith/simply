@@ -50,6 +50,40 @@ class AbsenDashboardHelper
     }
 
     /**
+     * Normalisasi rentang tanggal (tanggal_awal .. tanggal_akhir), swap otomatis jika terbalik.
+     *
+     * @return array{tanggal_awal: string, tanggal_akhir: string, is_range: bool, total_hari: int}
+     */
+    public static function normalizeTanggalRange(?string $startInput, ?string $endInput = null, ?string $today = null): array
+    {
+        $rawStart = trim((string) $startInput);
+        $rawEnd = $endInput !== null ? trim($endInput) : '';
+
+        if ($rawEnd === '' && preg_match('/^(\d{4}-\d{2}-\d{2})\s*(?:-|s\/?d)\s*(\d{4}-\d{2}-\d{2})$/i', $rawStart, $m) === 1) {
+            $rawStart = $m[1];
+            $rawEnd = $m[2];
+        }
+
+        $start = self::normalizeTanggal($rawStart, $today);
+        $end = $rawEnd !== '' ? self::normalizeTanggal($rawEnd, $start) : $start;
+
+        if ($start > $end) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $tsStart = strtotime($start) ?: 0;
+        $tsEnd = strtotime($end) ?: $tsStart;
+        $totalHari = max(1, (int) round(($tsEnd - $tsStart) / 86400) + 1);
+
+        return [
+            'tanggal_awal'  => $start,
+            'tanggal_akhir' => $end,
+            'is_range'      => $start !== $end,
+            'total_hari'    => $totalHari,
+        ];
+    }
+
+    /**
      * Identifikasi akun layanan/kiosk non-pegawai (mis. "Wilker Cirebon" dengan NIP 00000000...).
      *
      * @param array<string, mixed> $pegawai
@@ -200,6 +234,7 @@ class AbsenDashboardHelper
             'ketepatan'        => $ketepatan,
             'ketepatan_label'  => $ketepatanLabel,
             'jam_masuk'        => $jamMasuk,
+            'tanggal_absen'    => $jamMasuk !== '' ? substr($jamMasuk, 0, 10) : '',
             'jam_masuk_short'  => $jamMasuk !== '' ? substr($jamMasuk, 11, 5) : '-',
             'jam_pulang'       => $jamPulang,
             'jam_pulang_short' => $jamPulang !== '' ? substr($jamPulang, 11, 5) : '-',
@@ -231,14 +266,39 @@ class AbsenDashboardHelper
         array $employees,
         array $absenRows,
         array $units,
-        array $cutiByPegawai = []
+        array $cutiByPegawai = [],
+        bool $isRange = false
     ): array {
         $absenByPegawai = [];
+        $absenRangeByPegawai = [];
+
         foreach ($absenRows as $aRow) {
             $pid = (int) ($aRow['id_data_pegawai'] ?? 0);
             if ($pid <= 0) {
                 continue;
             }
+
+            if ($isRange) {
+                $dateKey = substr(trim((string) ($aRow['jam_masuk'] ?? '')), 0, 10);
+                if ($dateKey === '') {
+                    $dateKey = 'row_' . count($absenRangeByPegawai[$pid] ?? []);
+                }
+                if (!isset($absenRangeByPegawai[$pid][$dateKey])) {
+                    $absenRangeByPegawai[$pid][$dateKey] = $aRow + ['extra_records' => 0];
+                } else {
+                    $existing = $absenRangeByPegawai[$pid][$dateKey];
+                    $existingCount = (int) ($existing['extra_records'] ?? 0);
+                    $existingHasPulang = trim((string) ($existing['jam_pulang'] ?? '')) !== '';
+                    $newHasPulang = trim((string) ($aRow['jam_pulang'] ?? '')) !== '';
+                    if (!$existingHasPulang && $newHasPulang) {
+                        $absenRangeByPegawai[$pid][$dateKey] = $aRow + ['extra_records' => $existingCount + 1];
+                    } else {
+                        $absenRangeByPegawai[$pid][$dateKey]['extra_records'] = $existingCount + 1;
+                    }
+                }
+                continue;
+            }
+
             if (!isset($absenByPegawai[$pid])) {
                 $absenByPegawai[$pid] = $aRow + ['extra_records' => 0];
             } else {
@@ -271,6 +331,7 @@ class AbsenDashboardHelper
         $rows = [];
         $summary = [
             'total_pegawai'    => 0,
+            'pegawai_hadir'    => 0,
             'sudah_absen'      => 0,
             'belum_absen'      => 0,
             'cuti'             => 0,
@@ -294,34 +355,60 @@ class AbsenDashboardHelper
                 continue;
             }
 
+            $empUnitId = (int) ($emp['id_unit_kerja'] ?? 0);
+            $empUnitName = trim((string) ($emp['unit_kerja'] ?? ''));
+            if ($empUnitName === '') {
+                $empUnitName = 'Belum Ditentukan';
+            }
+            if (!isset($wilkerBuckets[$empUnitId])) {
+                $wilkerBuckets[$empUnitId] = self::emptyWilkerBucket(
+                    $empUnitId,
+                    $empUnitName,
+                    (string) ($emp['lokasi_unit'] ?? '')
+                );
+            }
+
+            $summary['total_pegawai']++;
+            $wilkerBuckets[$empUnitId]['total_pegawai']++;
+
+            if ($isRange && !empty($absenRangeByPegawai[$pid])) {
+                $summary['pegawai_hadir']++;
+                $wilkerBuckets[$empUnitId]['pegawai_hadir']++;
+
+                foreach ($absenRangeByPegawai[$pid] as $aRow) {
+                    $row = self::classifyAttendanceRow($emp, $aRow, $cutiByPegawai[$pid] ?? null);
+                    $rows[] = $row;
+                    self::accumulateAttendanceLogCounters($summary, $row);
+                    self::accumulateAttendanceLogCounters($wilkerBuckets[$empUnitId], $row);
+                }
+                continue;
+            }
+
+            $singleAbsen = $isRange ? null : ($absenByPegawai[$pid] ?? null);
             $row = self::classifyAttendanceRow(
                 $emp,
-                $absenByPegawai[$pid] ?? null,
+                $singleAbsen,
                 $cutiByPegawai[$pid] ?? null
             );
             $rows[] = $row;
 
-            $uid = (int) $row['id_unit_kerja'];
-            if (!isset($wilkerBuckets[$uid])) {
-                $wilkerBuckets[$uid] = self::emptyWilkerBucket(
-                    $uid,
-                    (string) $row['unit_kerja'],
-                    (string) $row['lokasi_unit']
-                );
+            if (!empty($row['sudah_absen'])) {
+                $summary['pegawai_hadir']++;
+                $wilkerBuckets[$empUnitId]['pegawai_hadir']++;
             }
 
-            self::accumulateCounters($summary, $row);
-            self::accumulateCounters($wilkerBuckets[$uid], $row);
+            self::accumulateAttendanceLogCounters($summary, $row);
+            self::accumulateAttendanceLogCounters($wilkerBuckets[$empUnitId], $row);
         }
 
         $summary['persentase_hadir'] = $summary['total_pegawai'] > 0
-            ? round(($summary['sudah_absen'] / $summary['total_pegawai']) * 100, 1)
+            ? round(($summary['pegawai_hadir'] / $summary['total_pegawai']) * 100, 1)
             : 0.0;
 
         $wilkers = [];
         foreach ($wilkerBuckets as $bucket) {
             $bucket['persentase_hadir'] = $bucket['total_pegawai'] > 0
-                ? round(($bucket['sudah_absen'] / $bucket['total_pegawai']) * 100, 1)
+                ? round(($bucket['pegawai_hadir'] / $bucket['total_pegawai']) * 100, 1)
                 : 0.0;
             $bucket['short_name'] = self::shortenUnitName((string) $bucket['unit_kerja']);
             $wilkers[] = $bucket;
@@ -403,8 +490,9 @@ class AbsenDashboardHelper
      *
      * @return array<int, array{jenis_permohonan: string, alasan_permohonan: string}>
      */
-    public static function extractActiveCutiByPegawai(array $cutiRows, string $targetDate): array
+    public static function extractActiveCutiByPegawai(array $cutiRows, string $startDate, ?string $endDate = null): array
     {
+        $rangeEnd = ($endDate !== null && $endDate !== '') ? $endDate : $startDate;
         $map = [];
         foreach ($cutiRows as $cRow) {
             $pid = (int) ($cRow['id_data_pegawai'] ?? 0);
@@ -418,7 +506,7 @@ class AbsenDashboardHelper
             for ($i = 0; $i < $count; $i++) {
                 $start = str_replace('/', '-', trim($tgl1Parts[$i] ?? ''));
                 $end = str_replace('/', '-', trim($tgl2Parts[$i] ?? $start));
-                if ($start !== '' && $end !== '' && $start <= $targetDate && $end >= $targetDate) {
+                if ($start !== '' && $end !== '' && $start <= $rangeEnd && $end >= $startDate) {
                     $map[$pid] = [
                         'jenis_permohonan'  => trim((string) ($cRow['jenis_cuti'] ?? 'Cuti')),
                         'alasan_permohonan' => trim((string) ($cRow['alasan_cuti'] ?? '')),
@@ -432,21 +520,31 @@ class AbsenDashboardHelper
     }
 
     /**
-     * Muat seluruh data dashboard absensi harian per Wilker secara cepat (deferred PK lookup tanpa BLOB).
+     * Muat seluruh data dashboard absensi per Wilker untuk tanggal tunggal atau rentang tanggal.
      *
      * @return array{
      *   tanggal: string,
+     *   tanggal_awal: string,
+     *   tanggal_akhir: string,
+     *   is_range: bool,
+     *   total_hari: int,
      *   generated_at: string,
      *   summary: array<string, int|float>,
      *   wilkers: array<int, array<string, mixed>>,
      *   rows: array<int, array<string, mixed>>
      * }
      */
-    public static function loadDashboardPayload(\CodeIgniter\Database\BaseConnection $db, string $tanggalInput): array
-    {
-        $tanggal = self::normalizeTanggal($tanggalInput);
-        $startDt = $tanggal . ' 00:00:00';
-        $endDt = $tanggal . ' 23:59:59';
+    public static function loadDashboardPayload(
+        \CodeIgniter\Database\BaseConnection $db,
+        ?string $tanggalAwalInput,
+        ?string $tanggalAkhirInput = null
+    ): array {
+        $range = self::normalizeTanggalRange($tanggalAwalInput, $tanggalAkhirInput);
+        $tanggalAwal = $range['tanggal_awal'];
+        $tanggalAkhir = $range['tanggal_akhir'];
+        $isRange = $range['is_range'];
+        $startDt = $tanggalAwal . ' 00:00:00';
+        $endDt = $tanggalAkhir . ' 23:59:59';
 
         $units = $db->table('unit_kerja')
             ->select('id_unit_kerja, unit_kerja, lokasi')
@@ -535,26 +633,30 @@ class AbsenDashboardHelper
 
         $cutiByPegawai = [];
         try {
-            $yearPrefix = substr($tanggal, 0, 4);
+            $yearPrefix = substr($tanggalAwal, 0, 4);
             $cutiRows = $db->table('cuti_data_cuti')
                 ->select('id_data_pegawai, jenis_cuti, alasan_cuti, tanggal_awal, tanggal_akhir')
                 ->like('tanggal_awal', $yearPrefix, 'both')
                 ->orderBy('id_cuti_data_cuti', 'DESC')
                 ->get()
                 ->getResultArray();
-            $cutiByPegawai = self::extractActiveCutiByPegawai($cutiRows, $tanggal);
+            $cutiByPegawai = self::extractActiveCutiByPegawai($cutiRows, $tanggalAwal, $tanggalAkhir);
         } catch (\Throwable $e) {
             $cutiByPegawai = [];
         }
 
-        $aggregated = self::buildWilkerSummaryAndRows($employees, $absenRows, $units, $cutiByPegawai);
+        $aggregated = self::buildWilkerSummaryAndRows($employees, $absenRows, $units, $cutiByPegawai, $isRange);
 
         return [
-            'tanggal'      => $tanggal,
-            'generated_at' => date('H:i:s'),
-            'summary'      => $aggregated['summary'],
-            'wilkers'      => $aggregated['wilkers'],
-            'rows'         => $aggregated['rows'],
+            'tanggal'       => $isRange ? ($tanggalAwal . ' s/d ' . $tanggalAkhir) : $tanggalAwal,
+            'tanggal_awal'  => $tanggalAwal,
+            'tanggal_akhir' => $tanggalAkhir,
+            'is_range'      => $isRange,
+            'total_hari'    => $range['total_hari'],
+            'generated_at'  => date('H:i:s'),
+            'summary'       => $aggregated['summary'],
+            'wilkers'       => $aggregated['wilkers'],
+            'rows'          => $aggregated['rows'],
         ];
     }
 
@@ -605,6 +707,7 @@ class AbsenDashboardHelper
             'short_name'       => self::shortenUnitName($unitKerja),
             'lokasi'           => $lokasi,
             'total_pegawai'    => 0,
+            'pegawai_hadir'    => 0,
             'sudah_absen'      => 0,
             'belum_absen'      => 0,
             'cuti'             => 0,
@@ -620,13 +723,13 @@ class AbsenDashboardHelper
     }
 
     /**
+     * Akumulasi log kehadiran / ketidaktersediaan ke bucket tanpa menambah total_pegawai.
+     *
      * @param array<string, mixed> $bucket
      * @param array<string, mixed> $row
      */
-    private static function accumulateCounters(array &$bucket, array $row): void
+    private static function accumulateAttendanceLogCounters(array &$bucket, array $row): void
     {
-        $bucket['total_pegawai']++;
-
         if (!empty($row['sudah_absen'])) {
             $bucket['sudah_absen']++;
             if ($row['mode'] === 'WFO') {

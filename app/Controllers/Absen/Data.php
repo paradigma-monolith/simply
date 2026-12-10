@@ -405,14 +405,23 @@ class Data extends BaseController
     }
 
     helper('tanggal');
-    $tanggal = \App\Libraries\AbsenDashboardHelper::normalizeTanggal((string) $this->request->getGet('tanggal'));
-    $payload = \App\Libraries\AbsenDashboardHelper::loadDashboardPayload(\Config\Database::connect(), $tanggal);
+    $range = \App\Libraries\AbsenDashboardHelper::normalizeTanggalRange(
+      (string) ($this->request->getGet('tanggal_awal') ?? $this->request->getGet('tanggal')),
+      (string) $this->request->getGet('tanggal_akhir')
+    );
+    $payload = \App\Libraries\AbsenDashboardHelper::loadDashboardPayload(
+      \Config\Database::connect(),
+      $range['tanggal_awal'],
+      $range['tanggal_akhir']
+    );
 
     return view('absen/dashboard_pegawai', [
-      'title'       => 'Absen | Dashboard Kehadiran Pegawai per Wilker',
-      'activeMenu'  => 'absenDashboard',
-      'tanggal'     => $payload['tanggal'],
-      'initialData' => $payload,
+      'title'         => 'Absen | Dashboard Kehadiran Pegawai per Wilker',
+      'activeMenu'    => 'absenDashboard',
+      'tanggal'       => $payload['tanggal'],
+      'tanggal_awal'  => $payload['tanggal_awal'],
+      'tanggal_akhir' => $payload['tanggal_akhir'],
+      'initialData'   => $payload,
     ]);
   }
 }

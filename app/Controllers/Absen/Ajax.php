@@ -1169,8 +1169,15 @@ class Ajax extends BaseController
     }
 
     helper('tanggal');
-    $tanggal = \App\Libraries\AbsenDashboardHelper::normalizeTanggal((string) $this->request->getVar('tanggal'));
-    $payload = \App\Libraries\AbsenDashboardHelper::loadDashboardPayload(\Config\Database::connect(), $tanggal);
+    $range = \App\Libraries\AbsenDashboardHelper::normalizeTanggalRange(
+      (string) ($this->request->getVar('tanggal_awal') ?? $this->request->getVar('tanggal')),
+      (string) $this->request->getVar('tanggal_akhir')
+    );
+    $payload = \App\Libraries\AbsenDashboardHelper::loadDashboardPayload(
+      \Config\Database::connect(),
+      $range['tanggal_awal'],
+      $range['tanggal_akhir']
+    );
 
     return $this->response->setJSON([
       'status' => 'ok',
