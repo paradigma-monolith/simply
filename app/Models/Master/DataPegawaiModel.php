@@ -23,6 +23,7 @@ class DataPegawaiModel extends Crud
       'golongan', 
       'masa_kerja', 
       'tgl_awal_masa', 
+      'email',
       'status_bekerja',
       'pelatihan_jafung_status',
       'pelatihan_jafung_tahun',

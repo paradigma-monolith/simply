@@ -193,6 +193,10 @@ $routes->get('/admin/ajax_getPegawai', 'Admin\Ajax::getPegawai');
 
 $routes->get('/admin/upload-file', 'Admin\Import::importing');
 $routes->post('/admin/upload-file', 'Admin\Import::import');
+$routes->get('/admin/import-pegawai', 'Admin\ImportPegawai::index');
+$routes->post('/admin/import-pegawai/preview', 'Admin\ImportPegawai::preview');
+$routes->post('/admin/import-pegawai/execute', 'Admin\ImportPegawai::execute');
+$routes->get('/admin/import-pegawai/template', 'Admin\ImportPegawai::downloadTemplate');
 
 $routes->get('/infografis/kapal', 'Infografis\Data::kapal');
 $routes->get('/infografis/pesawat', 'Infografis\Data::pesawat');

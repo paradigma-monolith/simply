@@ -9,8 +9,16 @@
       <div class="col-12">
         <!-- /.card-header -->
         <div class="card">
-          <div class="card-header text-right">
-            <!-- <button class="btn bg-gradient-primary"><i class="fas fa-plus"></i> Tambah Data</button> -->
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
+            <h3 class="card-title mb-0 font-weight-bold"><i class="fas fa-users mr-1 text-teal"></i> Daftar Pegawai SIMPLY</h3>
+            <div class="d-flex flex-wrap" style="gap: 6px;">
+              <a href="/admin/import-pegawai" class="btn btn-sm btn-success font-weight-bold">
+                <i class="fas fa-file-excel mr-1"></i> Import / Update DUK (Excel)
+              </a>
+              <a href="/admin/tambah_pegawai" class="btn btn-sm btn-primary font-weight-bold">
+                <i class="fas fa-plus mr-1"></i> Tambah Pegawai
+              </a>
+            </div>
           </div>
           <!-- /.card-header -->
           <div class="card-body">

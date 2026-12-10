@@ -1235,8 +1235,8 @@ $activeMenu = $activeMenu ?? '';
 
     <!-- MENU ADMIN -->
     <?php if (in_array('Admin', $accessMenu, true)) : ?>
-      <li id="admin" class="nav-item <?= in_array($activeMenu, ['user', 'unit_kerja', 'pegawai', 'skema_titimangsa', 'jenis', 'feedback']) ? "menu-open" : ""; ?>">
-        <a href="#" class="nav-link <?= in_array($activeMenu, ['user', 'unit_kerja', 'pegawai', 'skema_titimangsa', 'jenis', 'feedback']) ? "active" : ""; ?>">
+      <li id="admin" class="nav-item <?= in_array($activeMenu, ['user', 'unit_kerja', 'pegawai', 'import_pegawai', 'skema_titimangsa', 'jenis', 'feedback']) ? "menu-open" : ""; ?>">
+        <a href="#" class="nav-link <?= in_array($activeMenu, ['user', 'unit_kerja', 'pegawai', 'import_pegawai', 'skema_titimangsa', 'jenis', 'feedback']) ? "active" : ""; ?>">
           <i class="nav-icon fas fa-user-cog"></i>
           <p>
             Admin
@@ -1268,6 +1268,12 @@ $activeMenu = $activeMenu ?? '';
             <a href="/admin/pegawai" class="nav-link <?= in_array($activeMenu, ['pegawai']) ? "active" : ""; ?>">
               <i class="far fa-circle nav-icon"></i>
               <p>Pegawai</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/admin/import-pegawai" class="nav-link <?= in_array($activeMenu, ['import_pegawai']) ? "active" : ""; ?>">
+              <i class="fas fa-file-excel nav-icon"></i>
+              <p>Import Data Pegawai</p>
             </a>
           </li>
           <li class="nav-item">
