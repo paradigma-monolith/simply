@@ -41,7 +41,7 @@ final class AdminDukImportHelperTest extends TestCase
             'tim_kerja' => [
                 ['id_tim_kerja' => 1, 'nama_tim_kerja' => 'Tim Kerja Surveilans dan Penindakan Pelanggaran Kekarantinaan Kesehatan'],
                 ['id_tim_kerja' => 3, 'nama_tim_kerja' => 'Tim Kerja Pengawasan Faktor Risiko Kesehatan Lingkungan'],
-                ['id_tim_kerja' => 11, 'nama_tim_kerja' => 'Sub Adum'],
+                ['id_tim_kerja' => 11, 'nama_tim_kerja' => 'Tim Kerja Dukungan Manajemen'],
             ],
             'substansi' => [
                 ['id_substansi' => 1, 'nama_substansi' => 'default'],

@@ -26,13 +26,13 @@ class AdminDukImportHelper
      * Pemetaan nama Tim Kerja DUK -> [kata kunci nama_tim_kerja, nama substansi default].
      */
     private const TIM_SUBSTANSI_RULES = [
-        'surveilans dan penindakan'      => ['timker_like' => 'surveilans', 'substansi' => 'PKSE', 'strict_substansi' => true],
-        'alat angkut dan barang'         => ['timker_like' => 'alat angkut', 'substansi' => 'PKSE', 'strict_substansi' => false],
-        'kesehatan lingkungan'           => ['timker_like' => 'kesehatan lingkungan', 'substansi' => 'PRL', 'strict_substansi' => true],
-        'faktor risiko kesehatan orang'  => ['timker_like' => 'kesehatan orang', 'substansi' => 'UKLW', 'strict_substansi' => true],
-        'layanan publik'                 => ['timker_like' => 'layanan publik', 'substansi' => 'ADUM', 'strict_substansi' => false],
-        'dukungan manajemen'             => ['timker_like' => 'sub adum', 'substansi' => 'ADUM', 'strict_substansi' => true],
-        'kepala bkk'                     => ['timker_like' => 'default', 'substansi' => 'Kepala Kantor', 'strict_substansi' => true],
+        'surveilans dan penindakan'      => ['timker_likes' => ['surveilans'], 'substansi' => 'PKSE', 'strict_substansi' => true],
+        'alat angkut dan barang'         => ['timker_likes' => ['alat angkut'], 'substansi' => 'PKSE', 'strict_substansi' => false],
+        'kesehatan lingkungan'           => ['timker_likes' => ['kesehatan lingkungan'], 'substansi' => 'PRL', 'strict_substansi' => true],
+        'faktor risiko kesehatan orang'  => ['timker_likes' => ['kesehatan orang'], 'substansi' => 'UKLW', 'strict_substansi' => true],
+        'layanan publik'                 => ['timker_likes' => ['layanan publik'], 'substansi' => 'ADUM', 'strict_substansi' => false],
+        'dukungan manajemen'             => ['timker_likes' => ['dukungan manajemen', 'sub adum'], 'substansi' => 'ADUM', 'strict_substansi' => true],
+        'kepala bkk'                     => ['timker_likes' => ['default'], 'substansi' => 'Kepala Kantor', 'strict_substansi' => true],
     ];
 
     public static function cleanNip(?string $raw): string
@@ -267,11 +267,13 @@ class AdminDukImportHelper
                     $targetSubstansiName = $rule['substansi'];
                     $strictSubstansi = (bool) $rule['strict_substansi'];
                     if ($idTim === null) {
-                        foreach ($timKerjaRows as $t) {
-                            $tn = strtolower((string) ($t['nama_tim_kerja'] ?? ''));
-                            if (str_contains($tn, $rule['timker_like'])) {
-                                $idTim = (int) $t['id_tim_kerja'];
-                                break;
+                        foreach ($rule['timker_likes'] as $like) {
+                            foreach ($timKerjaRows as $t) {
+                                $tn = strtolower((string) ($t['nama_tim_kerja'] ?? ''));
+                                if (str_contains($tn, $like)) {
+                                    $idTim = (int) $t['id_tim_kerja'];
+                                    break 2;
+                                }
                             }
                         }
                     }
