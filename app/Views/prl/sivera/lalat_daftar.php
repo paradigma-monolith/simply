@@ -116,7 +116,7 @@
         <?php if($row['rata_rata'] >= 2 || $anyTms): ?>
         <button class="btn btn-sm btn-warning btn-pengendalian-lalat" data-id="<?= $row['id_lalat']; ?>" data-tanggal="<?= $row['tanggal']; ?>" data-pengendalian='<?= htmlspecialchars($row['pengendalian'] ?? '', ENT_QUOTES, 'UTF-8'); ?>' title="Pengendalian"><i class="fas fa-shield-virus"></i></button>
         <?php endif; ?>
-        <a href="/prl/sivera_lalat/pdf/<?= $row['id_lalat']; ?>" target="_blank" class="btn btn-sm btn-danger" title="Download Form PDF (Laporan Pengendalian)"><i class="fas fa-file-pdf"></i></a>
+        <a href="/prl/sivera_lalat/pdf/<?= $row['id_lalat']; ?>?download=1" class="btn btn-sm btn-danger" title="Download Form PDF (Laporan Pengendalian)"><i class="fas fa-file-pdf"></i></a>
         <button class="btn btn-sm btn-danger btn-hapus-lalat" data-id="<?= $row['id_lalat']; ?>" title="Hapus"><i class="fas fa-trash"></i></button>
       </td>
     </tr>

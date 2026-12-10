@@ -108,9 +108,11 @@
 <body>
 
   <!-- Kop Surat -->
+  <?php if (!empty($kop)) : ?>
   <div class="kop-container">
     <img src="<?= $kop; ?>" class="kop-img" alt="Kop Surat">
   </div>
+  <?php endif; ?>
 
   <!-- Judul Laporan -->
   <div class="title-block">

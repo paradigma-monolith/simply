@@ -115,8 +115,8 @@
             <i class="fas fa-file-pdf"></i>
           </button>
           <div class="dropdown-menu dropdown-menu-right">
-            <a class="dropdown-item" href="/prl/sivera_jentik/pdf/<?= $row['id_jentik']; ?>/jentik" target="_blank"><i class="fas fa-file-pdf text-danger mr-2"></i>Form Pengendalian Jentik</a>
-            <a class="dropdown-item" href="/prl/sivera_jentik/pdf/<?= $row['id_jentik']; ?>/fogging" target="_blank"><i class="fas fa-file-pdf text-danger mr-2"></i>Form Pengendalian Fogging</a>
+            <a class="dropdown-item" href="/prl/sivera_jentik/pdf/<?= $row['id_jentik']; ?>/jentik?download=1"><i class="fas fa-file-pdf text-danger mr-2"></i>Form Pengendalian Jentik</a>
+            <a class="dropdown-item" href="/prl/sivera_jentik/pdf/<?= $row['id_jentik']; ?>/fogging?download=1"><i class="fas fa-file-pdf text-danger mr-2"></i>Form Pengendalian Fogging</a>
           </div>
         </div>
         <button class="btn btn-sm btn-danger btn-hapus-jentik" data-id="<?= $row['id_jentik']; ?>" title="Hapus"><i class="fas fa-trash"></i></button>
