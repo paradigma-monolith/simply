@@ -76,8 +76,8 @@ $activeMenu = $activeMenu ?? '';
     <!-- APLIKASI E-KIP -->
 
     <?php if (in_array('Dashboard', $accessMenu, true)) : ?>
-      <li id="Absen" class="nav-item <?= in_array($activeMenu, ['pengaturanAbsen', 'absenHarian', 'zonaAbsen', 'absenDinasLuar']) ? "menu-open" : ""; ?>">
-        <a href="#" class="nav-link <?= in_array($activeMenu, ['pengaturanAbsen', 'absenHarian', 'zonaAbsen', 'absenDinasLuar']) ? "active" : ""; ?>">
+      <li id="Absen" class="nav-item <?= in_array($activeMenu, ['absenDashboard', 'pengaturanAbsen', 'absenHarian', 'zonaAbsen', 'absenDinasLuar']) ? "menu-open" : ""; ?>">
+        <a href="#" class="nav-link <?= in_array($activeMenu, ['absenDashboard', 'pengaturanAbsen', 'absenHarian', 'zonaAbsen', 'absenDinasLuar']) ? "active" : ""; ?>">
           <i class="nav-icon fas fa-business-time"></i>
           <p>
             Absen Pegawai
@@ -86,6 +86,14 @@ $activeMenu = $activeMenu ?? '';
           </p>
         </a>
         <ul class="nav nav-treeview">
+          <?php if (in_array('Admin', $accessMenu, true)) : ?>
+            <li class="nav-item">
+              <a href="/absen/dashboard" class="nav-link <?= in_array($activeMenu, ['absenDashboard']) ? "active" : ""; ?>">
+                <i class="fas fa-chart-pie nav-icon text-info"></i>
+                <p>Dashboard Pegawai <span class="badge badge-info right">Admin</span></p>
+              </a>
+            </li>
+          <?php endif; ?>
           <li class="nav-item">
             <a href="/absen/absen_harian" class="nav-link <?= in_array($activeMenu, ['absenHarian']) ? "active" : ""; ?>">
               <i class="far fa-circle nav-icon"></i>

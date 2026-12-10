@@ -391,4 +391,28 @@ class Data extends BaseController
 
       return view("absen/setting", $data);
   }
+
+  public function dashboardPegawai()
+  {
+    $role = session()->get('role');
+    $accessMenu = (array) (session()->get('accessMenu') ?? []);
+    if (!\App\Libraries\AbsenDashboardHelper::isSuperAdminSession($role, $accessMenu)) {
+      return redirect()->to('/absen/absen_harian')->with('error', 'Dashboard Pegawai hanya dapat diakses oleh Super Admin.');
+    }
+
+    if (session_status() === PHP_SESSION_ACTIVE) {
+      session_write_close();
+    }
+
+    helper('tanggal');
+    $tanggal = \App\Libraries\AbsenDashboardHelper::normalizeTanggal((string) $this->request->getGet('tanggal'));
+    $payload = \App\Libraries\AbsenDashboardHelper::loadDashboardPayload(\Config\Database::connect(), $tanggal);
+
+    return view('absen/dashboard_pegawai', [
+      'title'       => 'Absen | Dashboard Kehadiran Pegawai per Wilker',
+      'activeMenu'  => 'absenDashboard',
+      'tanggal'     => $payload['tanggal'],
+      'initialData' => $payload,
+    ]);
+  }
 }

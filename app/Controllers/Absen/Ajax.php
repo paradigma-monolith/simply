@@ -1152,4 +1152,29 @@ class Ajax extends BaseController
         return $this->response->setJSON($msg);
       }
   }
+
+  public function dashboardPegawaiData()
+  {
+    $role = session()->get('role');
+    $accessMenu = (array) (session()->get('accessMenu') ?? []);
+    if (!\App\Libraries\AbsenDashboardHelper::isSuperAdminSession($role, $accessMenu)) {
+      return $this->response->setStatusCode(403)->setJSON([
+        'status'  => 'forbidden',
+        'message' => 'Hanya Super Admin yang dapat mengakses dashboard kehadiran per Wilker.',
+      ]);
+    }
+
+    if (session_status() === PHP_SESSION_ACTIVE) {
+      session_write_close();
+    }
+
+    helper('tanggal');
+    $tanggal = \App\Libraries\AbsenDashboardHelper::normalizeTanggal((string) $this->request->getVar('tanggal'));
+    $payload = \App\Libraries\AbsenDashboardHelper::loadDashboardPayload(\Config\Database::connect(), $tanggal);
+
+    return $this->response->setJSON([
+      'status' => 'ok',
+      'data'   => $payload,
+    ]);
+  }
 }

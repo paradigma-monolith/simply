@@ -828,6 +828,8 @@ $routes->delete('/absen/terkonfirmasi_zona/(:num)', 'Absen\Crud::terkonfirmasiZo
 $routes->delete('/absen/tolak_zona/(:num)', 'Absen\Crud::tolakZona/$1');
 $routes->delete('/absen/dlt_zona/(:num)', 'Absen\Crud::deleteZona/$1');
 $routes->get('/absen/absen_harian', 'Absen\Data::dataAbsen');
+$routes->get('/absen/dashboard', 'Absen\Data::dashboardPegawai');
+$routes->get('/absen/dashboard/data', 'Absen\Ajax::dashboardPegawaiData');
 $routes->post('/absen/get_absen_harian', 'Absen\Ajax::dataAbsen');
 $routes->post('/absen/get_distance', 'Absen\Ajax::getDistance');
 $routes->get('/absen/get_mark_location', 'Absen\Ajax::getMarkLocation');
