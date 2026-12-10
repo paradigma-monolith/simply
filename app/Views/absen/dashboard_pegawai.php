@@ -178,38 +178,105 @@
   .dash-table-header {
     background: #fff;
     border-bottom: 1px solid #e2e8f0;
-    padding: 12px 16px;
+    padding: 13px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
+  }
+  .dash-table-title {
+    min-width: 0;
+    flex: 1 1 200px;
   }
   .dash-filter-bar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
+    flex: 0 0 auto;
   }
   .dash-filter-bar .form-control-sm,
   .dash-filter-bar .custom-select-sm {
-    height: 33px;
+    height: 34px;
     border-radius: 8px;
     font-size: 0.82rem;
+    border-color: #cbd5e1;
+    width: auto !important;
+    flex: 0 0 auto;
+  }
+  #filterWilker {
+    width: 225px !important;
+  }
+  #filterStatus {
+    width: 168px !important;
+  }
+  #filterSearch {
+    width: 215px !important;
+  }
+  #btnResetFilter {
+    height: 34px;
+    border-radius: 8px;
+    padding: 0 11px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @media (max-width: 991px) {
+    .dash-filter-bar {
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: flex-start;
+    }
+    #filterWilker,
+    #filterStatus,
+    #filterSearch {
+      flex: 1 1 180px;
+      width: auto !important;
+    }
+  }
+  .table-absen-dash {
+    margin-bottom: 0;
+    width: 100%;
   }
   .table-absen-dash th {
     background: #f8fafc;
     color: #334155;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     white-space: nowrap;
     border-top: 0;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 12px;
   }
   .table-absen-dash td {
     vertical-align: middle;
     font-size: 0.83rem;
+    padding: 9px 12px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .table-absen-dash tbody tr:nth-child(even) {
+    background-color: #fcfdfe;
+  }
+  .table-absen-dash tbody tr:hover {
+    background-color: #f0fdfa;
+  }
+  .dash-num {
+    font-variant-numeric: tabular-nums;
+  }
+  .dash-lokasi {
+    max-width: 265px;
+    font-size: 0.78rem;
+    color: #475569;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .badge-soft-success { background: #dcfce7; color: #166534; }
   .badge-soft-warning { background: #fef3c7; color: #92400e; }
@@ -300,7 +367,7 @@
     <!-- Detailed Employee List -->
     <div class="card dash-table-card">
       <div class="dash-table-header">
-        <div>
+        <div class="dash-table-title">
           <h6 class="font-weight-bold text-dark m-0">
             Daftar Pegawai <span class="badge badge-info ml-1" id="badgeRowCount">0 pegawai</span>
           </h6>
@@ -308,11 +375,11 @@
         </div>
 
         <div class="dash-filter-bar">
-          <select id="filterWilker" class="custom-select custom-select-sm" style="min-width: 195px;" aria-label="Filter Wilayah Kerja">
+          <select id="filterWilker" class="custom-select custom-select-sm" aria-label="Filter Wilayah Kerja">
             <option value="ALL">Semua Wilker</option>
           </select>
 
-          <select id="filterStatus" class="custom-select custom-select-sm" style="min-width: 170px;" aria-label="Filter Status Kehadiran">
+          <select id="filterStatus" class="custom-select custom-select-sm" aria-label="Filter Status Kehadiran">
             <option value="ALL">Semua Status</option>
             <option value="SUDAH">Sudah Absen</option>
             <option value="BELUM">Belum Absen</option>
@@ -328,7 +395,7 @@
             <option value="BELUM_PULANG">Belum Absen Pulang</option>
           </select>
 
-          <input type="text" id="filterSearch" class="form-control form-control-sm" placeholder="Cari nama, NIP, tim kerja..." style="min-width: 210px;">
+          <input type="text" id="filterSearch" class="form-control form-control-sm" placeholder="Cari nama, NIP, tim kerja...">
 
           <button type="button" id="btnResetFilter" class="btn btn-sm btn-outline-secondary" title="Reset Filter">
             <i class="fas fa-undo"></i>
@@ -341,13 +408,13 @@
           <thead>
             <tr>
               <th style="width: 44px;" class="text-center">No</th>
-              <th>Pegawai</th>
-              <th>Wilayah Kerja</th>
-              <th class="text-center">Mode</th>
-              <th class="text-center">Jam Masuk &amp; Ketepatan</th>
-              <th class="text-center">Jam Pulang</th>
-              <th>Lokasi / Keterangan</th>
-              <th class="text-center" style="width: 90px;">Foto</th>
+              <th style="min-width: 215px;">Pegawai</th>
+              <th style="min-width: 175px;">Wilayah Kerja</th>
+              <th style="width: 100px;" class="text-center">Mode</th>
+              <th style="width: 165px;" class="text-center">Jam Masuk &amp; Ketepatan</th>
+              <th style="width: 96px;" class="text-center">Jam Pulang</th>
+              <th style="min-width: 210px;">Lokasi / Keterangan</th>
+              <th class="text-center" style="width: 86px;">Foto</th>
             </tr>
           </thead>
           <tbody id="tbodyPegawaiDash"></tbody>
@@ -569,16 +636,16 @@
 
       var lokasiText = r.alamat_masuk || r.keterangan || (r.is_cuti ? r.ketepatan_label : '-');
       html += '<tr>';
-      html += '  <td class="text-center text-muted font-weight-bold">' + (idx + 1) + '</td>';
+      html += '  <td class="text-center text-muted font-weight-bold dash-num">' + (idx + 1) + '</td>';
       html += '  <td>';
       html += '    <div class="font-weight-bold text-dark">' + escHtml(r.nama) + '</div>';
-      html += '    <small class="text-muted">' + escHtml(r.nip || '-') + (r.tim_kerja ? ' · ' + escHtml(r.tim_kerja) : '') + '</small>';
+      html += '    <small class="text-muted dash-num">' + escHtml(r.nip || '-') + (r.tim_kerja ? ' · ' + escHtml(r.tim_kerja) : '') + '</small>';
       html += '  </td>';
       html += '  <td><span class="font-weight-semibold text-dark">' + escHtml(r.unit_kerja) + '</span></td>';
       html += '  <td class="text-center">' + modeBadge(r) + '</td>';
-      html += '  <td class="text-center">' + ketepatanBadge(r) + '</td>';
-      html += '  <td class="text-center">' + (r.sudah_pulang ? '<span class="badge badge-soft-success font-weight-bold">' + escHtml(r.jam_pulang_short) + '</span>' : '<span class="text-muted">-</span>') + '</td>';
-      html += '  <td><small class="text-secondary">' + escHtml(lokasiText) + '</small></td>';
+      html += '  <td class="text-center dash-num">' + ketepatanBadge(r) + '</td>';
+      html += '  <td class="text-center dash-num">' + (r.sudah_pulang ? '<span class="badge badge-soft-success font-weight-bold">' + escHtml(r.jam_pulang_short) + '</span>' : '<span class="text-muted">-</span>') + '</td>';
+      html += '  <td><div class="dash-lokasi" title="' + escHtml(lokasiText) + '">' + escHtml(lokasiText) + '</div></td>';
       html += '  <td class="text-center">' + fotoBtn + '</td>';
       html += '</tr>';
     });
