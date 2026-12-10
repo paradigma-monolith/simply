@@ -70,6 +70,26 @@ class AbsenDashboardHelper
     }
 
     /**
+     * Identifikasi apakah pegawai termasuk pegawai DUK (ASN aktif: PNS / PPPK) dan bukan akun layanan.
+     *
+     * @param array<string, mixed> $pegawai
+     */
+    public static function isDukPegawai(array $pegawai): bool
+    {
+        if (self::isServiceAccountPegawai($pegawai)) {
+            return false;
+        }
+
+        $statusName = strtoupper(trim((string) ($pegawai['status_pegawai'] ?? '')));
+        if (in_array($statusName, ['PNS', 'PPPK'], true)) {
+            return true;
+        }
+
+        $statusId = (int) ($pegawai['id_status_pegawai'] ?? 0);
+        return in_array($statusId, [2, 3], true);
+    }
+
+    /**
      * Klasifikasikan status kehadiran seorang pegawai pada tanggal terpilih.
      *
      * @param array<string, mixed>      $employee
@@ -265,7 +285,7 @@ class AbsenDashboardHelper
         ];
 
         foreach ($employees as $emp) {
-            if (self::isServiceAccountPegawai($emp)) {
+            if (!self::isDukPegawai($emp)) {
                 continue;
             }
 
@@ -448,6 +468,7 @@ class AbsenDashboardHelper
                 data_pegawai.id_data_pegawai,
                 data_pegawai.nama,
                 data_pegawai.nip,
+                data_pegawai.id_status_pegawai,
                 COALESCE(jabatan.jabatan, '') AS jabatan,
                 COALESCE(golongan.golongan, '') AS golongan,
                 data_pegawai.id_unit_kerja,
@@ -462,6 +483,7 @@ class AbsenDashboardHelper
             ->join('jabatan', 'jabatan.id_jabatan = data_pegawai.id_jabatan', 'left')
             ->join('status_pegawai', 'status_pegawai.id_status_pegawai = data_pegawai.id_status_pegawai', 'left')
             ->where('data_pegawai.status_bekerja', 'Aktif')
+            ->whereIn('data_pegawai.id_status_pegawai', [2, 3])
             ->orderBy('data_pegawai.nama', 'ASC')
             ->get()
             ->getResultArray();

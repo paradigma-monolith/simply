@@ -307,7 +307,7 @@
           <h4>Dashboard Kehadiran Pegawai per Wilker</h4>
           <span class="badge badge-light text-teal font-weight-bold">Super Admin</span>
         </div>
-        <p>Monitoring absensi pegawai per Wilayah Kerja secara real-time untuk tanggal <strong id="lblTanggalJudul"><?= esc($tanggal) ?></strong> (<span id="lblGeneratedAt"><?= esc($initialData['generated_at'] ?? date('H:i:s')) ?></span>).</p>
+        <p>Monitoring absensi pegawai DUK aktif (PNS &amp; PPPK) per Wilayah Kerja untuk tanggal <strong id="lblTanggalJudul"><?= esc($tanggal) ?></strong> (<span id="lblGeneratedAt"><?= esc($initialData['generated_at'] ?? date('H:i:s')) ?></span>).</p>
       </div>
 
       <div class="absen-dash-controls">
@@ -326,7 +326,7 @@
       <div class="absen-kpi-card is-active" data-status-filter="ALL">
         <div class="absen-kpi-label"><span>Total Pegawai</span><i class="fas fa-users text-teal"></i></div>
         <div class="absen-kpi-value" id="kpiTotal">0</div>
-        <div class="absen-kpi-sub">Pegawai aktif</div>
+        <div class="absen-kpi-sub">Pegawai DUK aktif</div>
       </div>
       <div class="absen-kpi-card" data-status-filter="SUDAH">
         <div class="absen-kpi-label"><span>Sudah Absen</span><i class="fas fa-user-check text-success"></i></div>
