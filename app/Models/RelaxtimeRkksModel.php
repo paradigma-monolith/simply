@@ -27,9 +27,18 @@ class RelaxtimeRkksModel extends Model
 
     private static bool $tablesEnsured = false;
 
+    /** @var array<int, list<array<string, mixed>>> */
+    private array $lastItemsByDok = [];
+
     public function ensureTables(): void
     {
         if (self::$tablesEnsured) {
+            return;
+        }
+
+        $flagFile = defined('WRITEPATH') ? rtrim(WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'rkks_schema_v1.flag' : null;
+        if ($flagFile !== null && is_file($flagFile)) {
+            self::$tablesEnsured = true;
             return;
         }
 
@@ -81,6 +90,14 @@ class RelaxtimeRkksModel extends Model
                 KEY `idx_rkks_item_level` (`id_dokumen`, `level_type`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         ");
+
+        if ($flagFile !== null) {
+            $cacheDir = dirname($flagFile);
+            if (!is_dir($cacheDir)) {
+                @mkdir($cacheDir, 0775, true);
+            }
+            @file_put_contents($flagFile, date('c'));
+        }
 
         self::$tablesEnsured = true;
     }
@@ -139,11 +156,22 @@ class RelaxtimeRkksModel extends Model
     public function getItemsByDokumen(int $idDokumen): array
     {
         return $this->db->table('relaxtime_rkks_items')
+            ->select('id_item, parent_id, level_type, header_depth, kode, uraian, lokasi, kppn, jenis_komponen, volume, satuan, harga_satuan, jumlah, sumber_dana, is_blokir, nilai_blokir, catatan, urutan')
             ->where('id_dokumen', $idDokumen)
             ->orderBy('urutan', 'ASC')
             ->orderBy('id_item', 'ASC')
             ->get()
             ->getResultArray();
+    }
+
+    public function consumeLastItems(int $idDokumen): ?array
+    {
+        if (!isset($this->lastItemsByDok[$idDokumen])) {
+            return null;
+        }
+        $items = $this->lastItemsByDok[$idDokumen];
+        unset($this->lastItemsByDok[$idDokumen]);
+        return $items;
     }
 
     public function getItem(int $idItem): ?array
@@ -474,6 +502,8 @@ class RelaxtimeRkksModel extends Model
                 'total_pagu' => $totalPagu,
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
+
+        $this->lastItemsByDok[$idDokumen] = $items;
 
         return $totalPagu;
     }

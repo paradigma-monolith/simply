@@ -502,6 +502,7 @@ $routes->get('/relaxtime/monitoring-anggaran/export', 'Relaxtime\MonitoringAngga
 $routes->post('/relaxtime/monitoring-anggaran/save-target-triwulan', 'Relaxtime\MonitoringAnggaran::saveTargetTriwulan');
 
 $routes->get('/relaxtime/rkks', 'Relaxtime\Rkks::index');
+$routes->get('/relaxtime/rkks/state/(:num)', 'Relaxtime\Rkks::stateJson/$1');
 $routes->post('/relaxtime/rkks/import', 'Relaxtime\Rkks::importExcel');
 $routes->post('/relaxtime/rkks/dokumen/store', 'Relaxtime\Rkks::storeDokumen');
 $routes->post('/relaxtime/rkks/dokumen/delete/(:num)', 'Relaxtime\Rkks::deleteDokumen/$1');

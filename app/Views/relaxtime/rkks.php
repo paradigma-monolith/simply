@@ -9,29 +9,9 @@ $byAkun = $summary['by_akun_group'] ?? [];
 $bySd = $summary['by_sumber_dana'] ?? [];
 $totalBlokir = (int) ($summary['total_blokir'] ?? 0);
 $blokirCount = (int) ($summary['blokir_count'] ?? 0);
-
-$itemsJson = [];
-foreach ($items as $it) {
-    $itemsJson[] = [
-        'id' => (int) $it['id_item'],
-        'parent_id' => $it['parent_id'] !== null ? (int) $it['parent_id'] : null,
-        'level' => (string) $it['level_type'],
-        'header_depth' => (int) ($it['header_depth'] ?? 0),
-        'kode' => (string) ($it['kode'] ?? ''),
-        'uraian' => (string) ($it['uraian'] ?? ''),
-        'lokasi' => (string) ($it['lokasi'] ?? ''),
-        'kppn' => (string) ($it['kppn'] ?? ''),
-        'jenis_komponen' => (string) ($it['jenis_komponen'] ?? ''),
-        'volume' => $it['volume'] !== null ? (float) $it['volume'] : null,
-        'satuan' => (string) ($it['satuan'] ?? ''),
-        'harga_satuan' => (int) ($it['harga_satuan'] ?? 0),
-        'jumlah' => (int) ($it['jumlah'] ?? 0),
-        'sumber_dana' => (string) ($it['sumber_dana'] ?? ''),
-        'is_blokir' => !empty($it['is_blokir']) ? 1 : 0,
-        'nilai_blokir' => (int) ($it['nilai_blokir'] ?? 0),
-        'catatan' => (string) ($it['catatan'] ?? ''),
-    ];
-}
+$itemsJson = $itemsJs ?? [];
+$rekapJson = $rekapSubkomponen ?? [];
+$flashErrorMsg = $flashError ?? session()->getFlashdata('error');
 ?>
 
 <style>
@@ -203,9 +183,9 @@ foreach ($items as $it) {
 
 <section class="content rkks-page">
   <div class="container-fluid">
-    <?php if (session()->getFlashdata('error')): ?>
+    <?php if (!empty($flashErrorMsg)): ?>
       <div class="alert alert-danger alert-dismissible fade show">
-        <?= esc(session()->getFlashdata('error')) ?>
+        <?= esc($flashErrorMsg) ?>
         <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
       </div>
     <?php endif; ?>
@@ -250,7 +230,7 @@ foreach ($items as $it) {
           </div>
           <?php if ($hasDokumen): ?>
             <div class="d-flex align-items-center" style="gap: 8px;">
-              <span class="small" style="opacity: 0.85;">
+              <span class="small" id="activeDokSatker" style="opacity: 0.85;">
                 <?= esc($activeDokumen['nama_satker'] ?: 'Satker') ?>
               </span>
               <button type="button" class="btn btn-xs btn-outline-danger text-white border-danger" id="btnDeleteDokumen" data-id="<?= $activeDokId ?>">
@@ -382,6 +362,7 @@ foreach ($items as $it) {
                   <button type="button" class="btn btn-outline-danger btn-sm" id="btnFilterBlokir" title="Tampilkan hanya item berblokir (*)">
                     <i class="fas fa-ban"></i> *
                   </button>
+                  <span class="badge badge-light border text-muted ml-1" id="rkksRowCounter" title="Jumlah baris yang dirender di DOM">0 / 0 baris</span>
                 </div>
               </div>
             </div>
@@ -421,27 +402,11 @@ foreach ($items as $it) {
                     <th class="text-right" style="width: 155px;">Pagu Anggaran</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <?php
-                  $sumRekap = 0;
-                  foreach ($rekapSubkomponen as $i => $rk):
-                      $sumRekap += (int) $rk['pagu'];
-                  ?>
-                    <tr>
-                      <td class="text-center"><?= $i + 1 ?></td>
-                      <td class="font-weight-bold"><?= esc($rk['ro_komponen']) ?></td>
-                      <td class="text-center font-weight-bold"><?= esc($rk['subkomponen_kode']) ?></td>
-                      <td><?= esc($rk['kegiatan']) ?></td>
-                      <td class="text-center"><span class="badge badge-info"><?= esc($rk['akun']) ?></span></td>
-                      <td class="text-center"><?= esc($rk['sumber_dana'] ?: '-') ?></td>
-                      <td class="text-right font-weight-bold">Rp <?= number_format((int) $rk['pagu'], 0, ',', '.') ?></td>
-                    </tr>
-                  <?php endforeach; ?>
-                </tbody>
+                <tbody></tbody>
                 <tfoot>
                   <tr class="bg-light font-weight-bold">
                     <th colspan="6" class="text-right">TOTAL REKAP:</th>
-                    <th class="text-right text-teal" id="rekapTotalFoot">Rp <?= number_format($sumRekap, 0, ',', '.') ?></th>
+                    <th class="text-right text-teal" id="rekapTotalFoot">Rp <?= number_format($totalPagu, 0, ',', '.') ?></th>
                   </tr>
                 </tfoot>
               </table>
@@ -703,7 +668,7 @@ foreach ($items as $it) {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const ACTIVE_DOK_ID = <?= $activeDokId ?>;
+  let ACTIVE_DOK_ID = <?= $activeDokId ?>;
   let ITEMS = <?= json_encode($itemsJson, JSON_UNESCAPED_UNICODE) ?>;
   const LEVEL_ORDER = ['program', 'kegiatan', 'kro', 'ro', 'komponen', 'subkomponen', 'akun', 'header_detail', 'detail'];
   const LEVEL_LABELS = {
@@ -740,7 +705,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let toggleIconById = {};
   let emptyRowEl = null;
   let rekapDtInstance = null;
-  let pendingRekapData = null;
+  let pendingRekapData = <?= json_encode($rekapJson, JSON_UNESCAPED_UNICODE) ?>;
   let rekapLastLen = 25;
   let searchDebounceTimer = null;
   const collapsedIds = new Set();
@@ -834,111 +799,87 @@ document.addEventListener('DOMContentLoaded', function () {
     return Boolean(searchQ || (akunEl && akunEl.value) || (sdEl && sdEl.value) || onlyBlokir);
   }
 
-  function mountTreeRows() {
-    const tbody = document.getElementById('rkksTreeBody');
-    if (!tbody) return;
+  function buildItemRowHtml(it, isFiltering) {
+    const hasKids = (childrenMap[it.id] || []).length > 0;
+    const isCollapsed = !isFiltering && collapsedIds.has(it.id);
+    const depthIdx = LEVEL_ORDER.indexOf(it.level) + (it.level === 'header_detail' && it.header_depth === 2 ? 1 : 0);
+    const padLeft = Math.max(0, depthIdx * 10);
 
-    rowElById = {};
-    toggleIconById = {};
+    const toggleBtn = hasKids
+      ? '<button type="button" class="rkks-toggle-btn btn-toggle-node" data-id="' + it.id + '"><i class="fas ' + (isCollapsed ? 'fa-plus' : 'fa-minus') + '"></i></button>'
+      : '<span style="display:inline-block;width:19px;flex-shrink:0;"></span>';
 
-    const html = ITEMS.map(it => {
-      const hasKids = (childrenMap[it.id] || []).length > 0;
-      const isCollapsed = collapsedIds.has(it.id);
-      const depthIdx = LEVEL_ORDER.indexOf(it.level) + (it.level === 'header_detail' && it.header_depth === 2 ? 1 : 0);
-      const padLeft = Math.max(0, depthIdx * 10);
+    const lvlBadge = '<span class="rkks-lvl-tag">' + escapeHtml(LEVEL_LABELS[it.level] || it.level) + '</span>';
+    let metaHtml = '';
+    if (it.lokasi) metaHtml += '<span class="rkks-meta-chip"><i class="fas fa-map-marker-alt mr-1"></i>' + escapeHtml(it.lokasi) + '</span>';
+    if (it.kppn) metaHtml += '<span class="rkks-meta-chip">KPPN ' + escapeHtml(it.kppn) + '</span>';
+    if (it.jenis_komponen) metaHtml += '<span class="rkks-meta-chip">' + escapeHtml(it.jenis_komponen) + '</span>';
 
-      const toggleBtn = hasKids
-        ? '<button type="button" class="rkks-toggle-btn btn-toggle-node" data-id="' + it.id + '"><i class="fas ' + (isCollapsed ? 'fa-plus' : 'fa-minus') + '"></i></button>'
-        : '<span style="display:inline-block;width:19px;flex-shrink:0;"></span>';
+    const childOpts = ALLOWED_CHILD[it.level] || [];
+    const addChildBtn = childOpts.length > 0
+      ? '<button type="button" class="btn btn-outline-success rkks-btn-ruh btn-add-child" data-id="' + it.id + '" title="Rekam Anak (' + escapeHtml(LEVEL_LABELS[childOpts[0]]) + ')"><i class="fas fa-plus"></i></button> '
+      : '';
 
-      const lvlBadge = '<span class="rkks-lvl-tag">' + escapeHtml(LEVEL_LABELS[it.level] || it.level) + '</span>';
-      let metaHtml = '';
-      if (it.lokasi) metaHtml += '<span class="rkks-meta-chip"><i class="fas fa-map-marker-alt mr-1"></i>' + escapeHtml(it.lokasi) + '</span>';
-      if (it.kppn) metaHtml += '<span class="rkks-meta-chip">KPPN ' + escapeHtml(it.kppn) + '</span>';
-      if (it.jenis_komponen) metaHtml += '<span class="rkks-meta-chip">' + escapeHtml(it.jenis_komponen) + '</span>';
+    const blokirBtn = (it.level === 'detail' || it.level === 'akun')
+      ? '<button type="button" class="btn ' + (it.is_blokir ? 'btn-danger' : 'btn-outline-secondary') + ' rkks-btn-ruh btn-toggle-blokir" data-id="' + it.id + '" title="Toggle Blokir (*)">*</button> '
+      : '';
 
-      const childOpts = ALLOWED_CHILD[it.level] || [];
-      const addChildBtn = childOpts.length > 0
-        ? '<button type="button" class="btn btn-outline-success rkks-btn-ruh btn-add-child" data-id="' + it.id + '" title="Rekam Anak (' + escapeHtml(LEVEL_LABELS[childOpts[0]]) + ')"><i class="fas fa-plus"></i></button> '
-        : '';
+    return '<tr class="rkks-row-' + escapeHtml(it.level) + '" data-id="' + it.id + '">' +
+      '<td style="white-space:nowrap;">' + escapeHtml(it.kode) + '</td>' +
+      '<td><div class="rkks-tree-cell-flex" style="padding-left:' + padLeft + 'px;">' + toggleBtn + '<span class="rkks-uraian-text">' + lvlBadge + escapeHtml(it.uraian) + metaHtml + '</span></div></td>' +
+      '<td class="text-right rkks-num">' + (it.volume !== null ? it.volume : '') + '</td>' +
+      '<td>' + escapeHtml(it.satuan) + '</td>' +
+      '<td class="text-right rkks-num">' + (it.harga_satuan > 0 ? formatRp(it.harga_satuan) : '') + '</td>' +
+      '<td class="text-right font-weight-bold rkks-num">' + formatRp(it.jumlah) + '</td>' +
+      '<td class="text-center">' + escapeHtml(it.sumber_dana) + '</td>' +
+      '<td class="text-center">' + (it.is_blokir ? '<span class="badge badge-danger">*</span>' : '') + '</td>' +
+      '<td class="text-center text-nowrap">' +
+        addChildBtn +
+        '<button type="button" class="btn btn-outline-primary rkks-btn-ruh btn-edit-item" data-id="' + it.id + '" title="Ubah"><i class="fas fa-edit"></i></button> ' +
+        blokirBtn +
+        '<button type="button" class="btn btn-outline-danger rkks-btn-ruh btn-delete-item" data-id="' + it.id + '" title="Hapus"><i class="fas fa-trash"></i></button>' +
+      '</td>' +
+    '</tr>';
+  }
 
-      const blokirBtn = (it.level === 'detail' || it.level === 'akun')
-        ? '<button type="button" class="btn ' + (it.is_blokir ? 'btn-danger' : 'btn-outline-secondary') + ' rkks-btn-ruh btn-toggle-blokir" data-id="' + it.id + '" title="Toggle Blokir (*)">*</button> '
-        : '';
-
-      return '<tr class="rkks-row-' + escapeHtml(it.level) + '" data-id="' + it.id + '">' +
-        '<td style="white-space:nowrap;">' + escapeHtml(it.kode) + '</td>' +
-        '<td><div class="rkks-tree-cell-flex" style="padding-left:' + padLeft + 'px;">' + toggleBtn + '<span class="rkks-uraian-text">' + lvlBadge + escapeHtml(it.uraian) + metaHtml + '</span></div></td>' +
-        '<td class="text-right rkks-num">' + (it.volume !== null ? it.volume : '') + '</td>' +
-        '<td>' + escapeHtml(it.satuan) + '</td>' +
-        '<td class="text-right rkks-num">' + (it.harga_satuan > 0 ? formatRp(it.harga_satuan) : '') + '</td>' +
-        '<td class="text-right font-weight-bold rkks-num">' + formatRp(it.jumlah) + '</td>' +
-        '<td class="text-center">' + escapeHtml(it.sumber_dana) + '</td>' +
-        '<td class="text-center">' + (it.is_blokir ? '<span class="badge badge-danger">*</span>' : '') + '</td>' +
-        '<td class="text-center text-nowrap">' +
-          addChildBtn +
-          '<button type="button" class="btn btn-outline-primary rkks-btn-ruh btn-edit-item" data-id="' + it.id + '" title="Ubah"><i class="fas fa-edit"></i></button> ' +
-          blokirBtn +
-          '<button type="button" class="btn btn-outline-danger rkks-btn-ruh btn-delete-item" data-id="' + it.id + '" title="Hapus"><i class="fas fa-trash"></i></button>' +
-        '</td>' +
-      '</tr>';
-    }).join('');
-
-    tbody.innerHTML = html + '<tr id="rkksEmptyRow" class="rkks-hidden"><td colspan="9" class="text-center text-muted py-4">Tidak ada baris RKKS yang sesuai filter.</td></tr>';
-    emptyRowEl = document.getElementById('rkksEmptyRow');
-
-    const rows = tbody.querySelectorAll('tr[data-id]');
-    for (let i = 0; i < rows.length; i++) {
-      const tr = rows[i];
-      const id = parseInt(tr.getAttribute('data-id'), 10);
-      rowElById[id] = tr;
-      const icon = tr.querySelector('.btn-toggle-node i');
-      if (icon) toggleIconById[id] = icon;
+  function updateRowCounter(visibleCount) {
+    const cntEl = document.getElementById('rkksRowCounter');
+    if (cntEl) {
+      cntEl.textContent = visibleCount + ' / ' + ITEMS.length + ' baris';
     }
   }
 
-  function toggleSingleNode(id) {
-    if (collapsedIds.has(id)) {
-      collapsedIds.delete(id);
-    } else {
-      collapsedIds.add(id);
-    }
-
-    if (isTreeFiltering()) {
-      updateVisibility();
-      return;
-    }
-
-    const isCollapsed = collapsedIds.has(id);
-    const icon = toggleIconById[id];
-    if (icon) {
-      icon.classList.toggle('fa-plus', isCollapsed);
-      icon.classList.toggle('fa-minus', !isCollapsed);
-    }
-
-    const desc = descendantsById[id] || [];
-    for (let i = 0; i < desc.length; i++) {
-      const did = desc[i];
-      const tr = rowElById[did];
-      if (!tr) continue;
-      if (isCollapsed) {
-        tr.classList.add('rkks-hidden');
-      } else {
-        const ancestors = ancestorsById[did] || [];
-        let hidden = false;
-        for (let j = 0; j < ancestors.length; j++) {
-          if (collapsedIds.has(ancestors[j])) {
-            hidden = true;
-            break;
-          }
-        }
-        tr.classList.toggle('rkks-hidden', hidden);
+  function hasCollapsedAncestor(id) {
+    const ancs = ancestorsById[id] || [];
+    for (let j = 0; j < ancs.length; j++) {
+      if (collapsedIds.has(ancs[j])) {
+        return true;
       }
     }
+    return false;
   }
 
-  function updateVisibility() {
-    if (!document.getElementById('rkksTreeBody')) return;
+  function collectVisibleSubtreeItems(parentId) {
+    const out = [];
+    const kids = childrenMap[parentId] || [];
+    for (let i = 0; i < kids.length; i++) {
+      const cid = kids[i];
+      const child = itemById[cid];
+      if (!child) continue;
+      out.push(child);
+      if (!collapsedIds.has(cid)) {
+        const nested = collectVisibleSubtreeItems(cid);
+        for (let k = 0; k < nested.length; k++) {
+          out.push(nested[k]);
+        }
+      }
+    }
+    return out;
+  }
+
+  function renderVisibleTree() {
+    const tbody = document.getElementById('rkksTreeBody');
+    if (!tbody) return;
 
     const searchQ = (document.getElementById('rkksSearch').value || '').trim().toLowerCase();
     const akunFilter = document.getElementById('rkksFilterAkun').value;
@@ -962,43 +903,103 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
 
+    const htmlChunks = [];
     let visibleCount = 0;
     for (let i = 0; i < ITEMS.length; i++) {
       const it = ITEMS[i];
-      const tr = rowElById[it.id];
-      if (!tr) continue;
+      const show = isFiltering ? visibleIds.has(it.id) : !hasCollapsedAncestor(it.id);
+      if (!show) continue;
+      visibleCount++;
+      htmlChunks.push(buildItemRowHtml(it, isFiltering));
+    }
 
-      let show = true;
-      if (isFiltering) {
-        show = visibleIds.has(it.id);
-      } else {
-        const ancs = ancestorsById[it.id] || [];
-        for (let j = 0; j < ancs.length; j++) {
-          if (collapsedIds.has(ancs[j])) {
-            show = false;
-            break;
-          }
+    rowElById = {};
+    toggleIconById = {};
+    tbody.innerHTML = htmlChunks.join('') +
+      '<tr id="rkksEmptyRow" class="' + (visibleCount > 0 ? 'rkks-hidden' : '') + '"><td colspan="9" class="text-center text-muted py-4">Tidak ada baris RKKS yang sesuai filter.</td></tr>';
+    emptyRowEl = document.getElementById('rkksEmptyRow');
+
+    const rows = tbody.querySelectorAll('tr[data-id]');
+    for (let i = 0; i < rows.length; i++) {
+      const tr = rows[i];
+      const id = parseInt(tr.getAttribute('data-id'), 10);
+      rowElById[id] = tr;
+      const icon = tr.querySelector('.btn-toggle-node i');
+      if (icon) toggleIconById[id] = icon;
+    }
+
+    updateRowCounter(visibleCount);
+  }
+
+  function mountTreeRows() {
+    renderVisibleTree();
+  }
+
+  function toggleSingleNode(id) {
+    if (collapsedIds.has(id)) {
+      collapsedIds.delete(id);
+    } else {
+      collapsedIds.add(id);
+    }
+
+    if (isTreeFiltering()) {
+      renderVisibleTree();
+      return;
+    }
+
+    const isCollapsed = collapsedIds.has(id);
+    const icon = toggleIconById[id];
+    if (icon) {
+      icon.classList.toggle('fa-plus', isCollapsed);
+      icon.classList.toggle('fa-minus', !isCollapsed);
+    }
+
+    if (isCollapsed) {
+      const desc = descendantsById[id] || [];
+      for (let i = 0; i < desc.length; i++) {
+        const did = desc[i];
+        const tr = rowElById[did];
+        if (tr) {
+          tr.remove();
+          delete rowElById[did];
+          delete toggleIconById[did];
         }
       }
+      updateRowCounter(Object.keys(rowElById).length);
+      return;
+    }
 
-      tr.classList.toggle('rkks-hidden', !show);
-      if (show) visibleCount++;
+    const parentTr = rowElById[id];
+    if (!parentTr) {
+      renderVisibleTree();
+      return;
+    }
 
-      const icon = toggleIconById[it.id];
-      if (icon) {
-        const isCollapsed = !isFiltering && collapsedIds.has(it.id);
-        icon.classList.toggle('fa-plus', isCollapsed);
-        icon.classList.toggle('fa-minus', !isCollapsed);
+    const revealItems = collectVisibleSubtreeItems(id);
+    if (!revealItems.length) return;
+
+    const insertedHtml = revealItems.map(it => buildItemRowHtml(it, false)).join('');
+    parentTr.insertAdjacentHTML('afterend', insertedHtml);
+
+    let cursor = parentTr.nextElementSibling;
+    for (let i = 0; i < revealItems.length && cursor; i++) {
+      const rid = parseInt(cursor.getAttribute('data-id'), 10);
+      if (!isNaN(rid)) {
+        rowElById[rid] = cursor;
+        const cIcon = cursor.querySelector('.btn-toggle-node i');
+        if (cIcon) toggleIconById[rid] = cIcon;
       }
+      cursor = cursor.nextElementSibling;
     }
+    updateRowCounter(Object.keys(rowElById).length);
+  }
 
-    if (emptyRowEl) {
-      emptyRowEl.classList.toggle('rkks-hidden', visibleCount > 0);
-    }
+  function updateVisibility() {
+    renderVisibleTree();
   }
 
   function renderTree() {
-    updateVisibility();
+    renderVisibleTree();
   }
 
   function initOrSyncRekapTable(forceSync = false) {
@@ -1133,9 +1134,8 @@ document.addEventListener('DOMContentLoaded', function () {
     pendingRekapData = rekap;
     initOrSyncRekapTable(false);
 
-    // Mount updated rows once, apply visibility, & restore exact scroll position
-    mountTreeRows();
-    updateVisibility();
+    // Mount updated visible rows once, & restore exact scroll position
+    renderVisibleTree();
     if (treeWrap) {
       treeWrap.scrollTop = prevTreeTop;
       treeWrap.scrollLeft = prevTreeLeft;
@@ -1188,11 +1188,53 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // Document Switcher
+  // Document Switcher (AJAX state switch without full page reload)
   const selDok = document.getElementById('selectDokumen');
   if (selDok) {
-    selDok.addEventListener('change', () => {
-      window.location.href = '/relaxtime/rkks?dokumen=' + encodeURIComponent(selDok.value);
+    selDok.addEventListener('change', async () => {
+      const nextId = parseInt(selDok.value, 10);
+      if (!nextId) return;
+      selDok.disabled = true;
+      try {
+        const res = await fetch('/relaxtime/rkks/state/' + nextId, {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success || !json.state) {
+          window.location.href = '/relaxtime/rkks?dokumen=' + encodeURIComponent(String(nextId));
+          return;
+        }
+        ACTIVE_DOK_ID = nextId;
+        const hiddenDokInput = document.querySelector('#formRuhItem input[name="id_dokumen"]');
+        if (hiddenDokInput) hiddenDokInput.value = String(nextId);
+        const hiddenImportInput = document.querySelector('#formImportRkks input[name="id_dokumen_target"]');
+        if (hiddenImportInput) hiddenImportInput.value = String(nextId);
+        const delBtn = document.getElementById('btnDeleteDokumen');
+        if (delBtn) delBtn.setAttribute('data-id', String(nextId));
+        const satkerEl = document.getElementById('activeDokSatker');
+        if (satkerEl && json.dokumen) satkerEl.textContent = json.dokumen.nama_satker || 'Satker';
+
+        const sdSelect = document.getElementById('rkksFilterSd');
+        if (sdSelect && json.state.summary && Array.isArray(json.state.summary.by_sumber_dana)) {
+          const prevSd = sdSelect.value;
+          sdSelect.innerHTML = '<option value="">Semua Sumber Dana</option>' +
+            json.state.summary.by_sumber_dana.map(sd => '<option value="' + escapeHtml(sd.sumber_dana) + '">' + escapeHtml(sd.sumber_dana) + '</option>').join('');
+          sdSelect.value = prevSd;
+        }
+
+        ITEMS = json.state.items || [];
+        rebuildIndexes();
+        applyDepthCollapse(currentDepth);
+        applyLiveState(json.state);
+
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', '/relaxtime/rkks?dokumen=' + encodeURIComponent(String(nextId)));
+        }
+      } catch (err) {
+        window.location.href = '/relaxtime/rkks?dokumen=' + encodeURIComponent(String(nextId));
+      } finally {
+        selDok.disabled = false;
+      }
     });
   }
 
@@ -1506,10 +1548,9 @@ document.addEventListener('DOMContentLoaded', function () {
     initOrSyncRekapTable(false);
   }
 
-  if (ITEMS.length > 0) {
+  if (document.getElementById('rkksTreeBody')) {
     applyDepthCollapse(currentDepth);
-    mountTreeRows();
-    updateVisibility();
+    renderVisibleTree();
   }
 
   const btnExportRkks = document.getElementById('btnExportRkks');

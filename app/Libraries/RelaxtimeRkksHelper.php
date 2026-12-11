@@ -636,30 +636,29 @@ class RelaxtimeRkksHelper
             $byId[(int) $item[$idKey]] = $item;
         }
 
-        $findAncestor = static function (int $startId, string $targetLevel) use ($byId, $parentKey): ?array {
-            $currId = $startId;
-            $guard = 0;
-            while ($currId > 0 && isset($byId[$currId]) && $guard < 20) {
-                $node = $byId[$currId];
-                if (($node['level_type'] ?? '') === $targetLevel) {
-                    return $node;
-                }
-                $currId = $node[$parentKey] !== null ? (int) $node[$parentKey] : 0;
-                $guard++;
-            }
-            return null;
-        };
-
         $grouped = [];
         foreach ($items as $item) {
             if (($item['level_type'] ?? '') !== 'akun') {
                 continue;
             }
             $id = (int) $item[$idKey];
-            $sub = $findAncestor($id, 'subkomponen');
-            $komp = $findAncestor($id, 'komponen');
-            $ro = $findAncestor($id, 'ro');
-            $kro = $findAncestor($id, 'kro');
+            $ancestors = ['subkomponen' => null, 'komponen' => null, 'ro' => null, 'kro' => null];
+            $currId = $item[$parentKey] !== null ? (int) $item[$parentKey] : 0;
+            $guard = 0;
+            while ($currId > 0 && isset($byId[$currId]) && $guard < 20) {
+                $node = $byId[$currId];
+                $lvl = (string) ($node['level_type'] ?? '');
+                if (array_key_exists($lvl, $ancestors) && $ancestors[$lvl] === null) {
+                    $ancestors[$lvl] = $node;
+                }
+                $currId = $node[$parentKey] !== null ? (int) $node[$parentKey] : 0;
+                $guard++;
+            }
+
+            $sub = $ancestors['subkomponen'];
+            $komp = $ancestors['komponen'];
+            $ro = $ancestors['ro'];
+            $kro = $ancestors['kro'];
 
             $roCode = trim(($ro['kode'] ?? ($kro['kode'] ?? '')) . ' ' . ($komp['kode'] ?? ''));
             $subCode = (string) ($sub['kode'] ?? '-');
@@ -685,6 +684,39 @@ class RelaxtimeRkksHelper
         }
 
         return array_values($grouped);
+    }
+
+    /**
+     * Format baris item RKKS untuk payload JSON frontend yang ringkas dan seragam.
+     *
+     * @param list<array<string, mixed>> $items
+     * @return list<array<string, mixed>>
+     */
+    public static function formatItemsForJs(array $items): array
+    {
+        $out = [];
+        foreach ($items as $it) {
+            $out[] = [
+                'id'             => (int) $it['id_item'],
+                'parent_id'      => $it['parent_id'] !== null ? (int) $it['parent_id'] : null,
+                'level'          => (string) $it['level_type'],
+                'header_depth'   => (int) ($it['header_depth'] ?? 0),
+                'kode'           => (string) ($it['kode'] ?? ''),
+                'uraian'         => (string) ($it['uraian'] ?? ''),
+                'lokasi'         => (string) ($it['lokasi'] ?? ''),
+                'kppn'           => (string) ($it['kppn'] ?? ''),
+                'jenis_komponen' => (string) ($it['jenis_komponen'] ?? ''),
+                'volume'         => $it['volume'] !== null ? (float) $it['volume'] : null,
+                'satuan'         => (string) ($it['satuan'] ?? ''),
+                'harga_satuan'   => (int) ($it['harga_satuan'] ?? 0),
+                'jumlah'         => (int) ($it['jumlah'] ?? 0),
+                'sumber_dana'    => (string) ($it['sumber_dana'] ?? ''),
+                'is_blokir'      => !empty($it['is_blokir']) ? 1 : 0,
+                'nilai_blokir'   => (int) ($it['nilai_blokir'] ?? 0),
+                'catatan'        => (string) ($it['catatan'] ?? ''),
+            ];
+        }
+        return $out;
     }
 
     private static function selectSaktiWorksheet($spreadsheet)

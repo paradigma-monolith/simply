@@ -149,4 +149,36 @@ final class RelaxtimeRkksHelperTest extends TestCase
         $this->assertCount(6, $multi);
         $this->assertSame(3500000, $multi[0]['jumlah']); // 1.0M + 2.5M
     }
+
+    public function testFormatItemsForJsNormalizesExpectedKeys(): void
+    {
+        $rows = [
+            [
+                'id_item'        => '15',
+                'parent_id'      => null,
+                'level_type'     => 'program',
+                'header_depth'   => 0,
+                'kode'           => '024.05.DZ',
+                'uraian'         => 'Program',
+                'lokasi'         => '',
+                'kppn'           => '',
+                'jenis_komponen' => '',
+                'volume'         => null,
+                'satuan'         => '',
+                'harga_satuan'   => '0',
+                'jumlah'         => '6750000',
+                'sumber_dana'    => '',
+                'is_blokir'      => 0,
+                'nilai_blokir'   => 0,
+                'catatan'        => null,
+            ],
+        ];
+
+        $formatted = RelaxtimeRkksHelper::formatItemsForJs($rows);
+        $this->assertCount(1, $formatted);
+        $this->assertSame(15, $formatted[0]['id']);
+        $this->assertNull($formatted[0]['parent_id']);
+        $this->assertSame(6750000, $formatted[0]['jumlah']);
+        $this->assertSame('', $formatted[0]['catatan']);
+    }
 }

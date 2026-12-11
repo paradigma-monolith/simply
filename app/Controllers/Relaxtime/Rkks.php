@@ -24,9 +24,14 @@ class Rkks extends BaseController
 
     public function index()
     {
+        $flashError = session()->getFlashdata('error');
+        $this->releaseSessionLock();
+
         $tahunFilter = (int) ($this->request->getGet('tahun') ?? 0);
-        $dokumenList = $this->rkksModel->getDokumenList($tahunFilter > 0 ? $tahunFilter : null);
-        $allDokumen = $tahunFilter > 0 ? $this->rkksModel->getDokumenList(null) : $dokumenList;
+        $allDokumen = $this->rkksModel->getDokumenList(null);
+        $dokumenList = $tahunFilter > 0
+            ? array_values(array_filter($allDokumen, static fn (array $d): bool => (int) ($d['tahun_anggaran'] ?? 0) === $tahunFilter))
+            : $allDokumen;
 
         $tahunList = [];
         foreach ($allDokumen as $d) {
@@ -62,18 +67,34 @@ class Rkks extends BaseController
         $rekapSubkomponen = RelaxtimeRkksHelper::buildRekapSubkomponen($items);
 
         $data = [
-            'title' => 'SIMANDJA | RKKS (SAKTI)',
-            'activeMenu' => 'relaxtimeRkks',
-            'dokumenList' => $dokumenList,
-            'activeDokumen' => $activeDokumen,
-            'items' => $items,
-            'summary' => $summary,
+            'title'            => 'SIMANDJA | RKKS (SAKTI)',
+            'activeMenu'       => 'relaxtimeRkks',
+            'flashError'       => $flashError,
+            'dokumenList'      => $dokumenList,
+            'activeDokumen'    => $activeDokumen,
+            'itemsJs'          => RelaxtimeRkksHelper::formatItemsForJs($items),
+            'summary'          => $summary,
             'rekapSubkomponen' => $rekapSubkomponen,
-            'tahunList' => $tahunList,
-            'tahunFilter' => $tahunFilter,
+            'tahunList'        => $tahunList,
+            'tahunFilter'      => $tahunFilter,
         ];
 
         return view('relaxtime/rkks', $data);
+    }
+
+    public function stateJson($id)
+    {
+        $this->releaseSessionLock();
+        $dok = $this->rkksModel->getDokumen((int) $id);
+        if (!$dok) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Dokumen RKKS tidak ditemukan.'])->setStatusCode(404);
+        }
+
+        return $this->response->setJSON([
+            'success' => true,
+            'dokumen' => $dok,
+            'state'   => $this->buildLiveState((int) $dok['id_dokumen']),
+        ]);
     }
 
     public function importExcel()
@@ -434,34 +455,13 @@ class Rkks extends BaseController
 
     private function buildLiveState(int $idDokumen): array
     {
-        $items = $this->rkksModel->getItemsByDokumen($idDokumen);
-        $itemsJs = [];
-        foreach ($items as $it) {
-            $itemsJs[] = [
-                'id' => (int) $it['id_item'],
-                'parent_id' => $it['parent_id'] !== null ? (int) $it['parent_id'] : null,
-                'level' => (string) $it['level_type'],
-                'header_depth' => (int) ($it['header_depth'] ?? 0),
-                'kode' => (string) ($it['kode'] ?? ''),
-                'uraian' => (string) ($it['uraian'] ?? ''),
-                'lokasi' => (string) ($it['lokasi'] ?? ''),
-                'kppn' => (string) ($it['kppn'] ?? ''),
-                'jenis_komponen' => (string) ($it['jenis_komponen'] ?? ''),
-                'volume' => $it['volume'] !== null ? (float) $it['volume'] : null,
-                'satuan' => (string) ($it['satuan'] ?? ''),
-                'harga_satuan' => (int) ($it['harga_satuan'] ?? 0),
-                'jumlah' => (int) ($it['jumlah'] ?? 0),
-                'sumber_dana' => (string) ($it['sumber_dana'] ?? ''),
-                'is_blokir' => !empty($it['is_blokir']) ? 1 : 0,
-                'nilai_blokir' => (int) ($it['nilai_blokir'] ?? 0),
-                'catatan' => (string) ($it['catatan'] ?? ''),
-            ];
-        }
+        $items = $this->rkksModel->consumeLastItems($idDokumen)
+            ?? $this->rkksModel->getItemsByDokumen($idDokumen);
 
         return [
-            'items' => $itemsJs,
+            'items'   => RelaxtimeRkksHelper::formatItemsForJs($items),
             'summary' => RelaxtimeRkksHelper::buildSummary($items),
-            'rekap' => RelaxtimeRkksHelper::buildRekapSubkomponen($items),
+            'rekap'   => RelaxtimeRkksHelper::buildRekapSubkomponen($items),
         ];
     }
 
