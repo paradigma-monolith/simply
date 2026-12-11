@@ -105,17 +105,28 @@ class Bast extends BaseController
         ]);
     }
 
+    private function findDefaultPegawaiId(array $pegawaiList, string $targetNip, string $nameKeyword): int
+    {
+        $cleanTargetNip = preg_replace('/\D+/', '', $targetNip);
+        foreach ($pegawaiList as $peg) {
+            $pegNip = preg_replace('/\D+/', '', (string) ($peg['nip'] ?? ''));
+            if ($cleanTargetNip !== '' && $pegNip === $cleanTargetNip) {
+                return (int) $peg['id_data_pegawai'];
+            }
+        }
+        foreach ($pegawaiList as $peg) {
+            if ($nameKeyword !== '' && stripos((string) ($peg['nama'] ?? ''), $nameKeyword) !== false) {
+                return (int) $peg['id_data_pegawai'];
+            }
+        }
+        return 0;
+    }
+
     public function create()
     {
         $pegawaiList = $this->getPegawaiDukList();
-        $defaultKepalaId = 0;
-        foreach ($pegawaiList as $peg) {
-            $jab = (string) ($peg['jabatan'] ?? '');
-            if (stripos($jab, 'Kepala Balai Kekarantinaan Kesehatan') !== false) {
-                $defaultKepalaId = (int) $peg['id_data_pegawai'];
-                break;
-            }
-        }
+        $defaultPihakPertamaId = $this->findDefaultPegawaiId($pegawaiList, '197802202006042003', 'YANI SALAM');
+        $defaultKepalaId = $this->findDefaultPegawaiId($pegawaiList, '197606191999031001', 'WARTONI');
         if ($defaultKepalaId === 0) {
             foreach ($pegawaiList as $peg) {
                 if (stripos((string) ($peg['jabatan'] ?? ''), 'Kepala Balai') !== false) {
@@ -153,10 +164,11 @@ class Bast extends BaseController
         }
 
         return view('abs/bast/create', [
-            'title'               => 'ABS BMN | Buat Berita Acara Serah Terima',
-            'activeMenu'          => 'abs_bast',
-            'pegawaiList'         => $pegawaiList,
-            'defaultKepalaId'     => $defaultKepalaId,
+            'title'                 => 'ABS BMN | Buat Berita Acara Serah Terima',
+            'activeMenu'            => 'abs_bast',
+            'pegawaiList'           => $pegawaiList,
+            'defaultPihakPertamaId' => $defaultPihakPertamaId,
+            'defaultKepalaId'       => $defaultKepalaId,
             'wilkerList'          => $this->unitKerjaModel->orderBy('unit_kerja', 'ASC')->findAll(),
             'lantaiList'          => $this->absLantaiModel->orderBy('lantai', 'ASC')->findAll(),
             'ruangList'           => $this->absRuangModel->orderBy('ruang', 'ASC')->findAll(),

@@ -104,7 +104,7 @@ foreach ($pegawaiList as $p) {
               <select class="form-control form-control-sm select2-duk" id="id_pegawai_pihak_pertama" name="id_pegawai_pihak_pertama" style="width:100%;" required>
                 <option value="">-- Pilih Pegawai (DUK) --</option>
                 <?php foreach ($pegawaiList as $peg) : ?>
-                  <option value="<?= (int) $peg['id_data_pegawai']; ?>">
+                  <option value="<?= (int) $peg['id_data_pegawai']; ?>" <?= ((int) $peg['id_data_pegawai'] === (int) ($defaultPihakPertamaId ?? 0)) ? 'selected' : ''; ?>>
                     <?= esc($peg['nama']); ?> (<?= esc($peg['nip'] ?: '-'); ?>)
                   </option>
                 <?php endforeach; ?>
@@ -117,7 +117,7 @@ foreach ($pegawaiList as $p) {
               <select class="form-control form-control-sm select2-duk" id="id_pegawai_pihak_kedua" name="id_pegawai_pihak_kedua" style="width:100%;" required>
                 <option value="">-- Pilih Pegawai (DUK) --</option>
                 <?php foreach ($pegawaiList as $peg) : ?>
-                  <option value="<?= (int) $peg['id_data_pegawai']; ?>">
+                  <option value="<?= (int) $peg['id_data_pegawai']; ?>" <?= ((int) $peg['id_data_pegawai'] === (int) ($defaultPihakPertamaId ?? 0)) ? 'selected' : ''; ?>>
                     <?= esc($peg['nama']); ?> (<?= esc($peg['nip'] ?: '-'); ?>)
                   </option>
                 <?php endforeach; ?>
@@ -305,6 +305,7 @@ foreach ($pegawaiList as $p) {
     $('#id_pegawai_pihak_pertama').on('change', function() { updatePegawaiPreview(this, '#previewPihak1'); });
     $('#id_pegawai_pihak_kedua').on('change', function() { updatePegawaiPreview(this, '#previewPihak2'); });
     $('#id_pegawai_kepala_balai').on('change', function() { updatePegawaiPreview(this, '#previewKepala'); });
+    updatePegawaiPreview('#id_pegawai_pihak_pertama', '#previewPihak1');
     updatePegawaiPreview('#id_pegawai_kepala_balai', '#previewKepala');
 
     function angkaTerbilang(angka) {
